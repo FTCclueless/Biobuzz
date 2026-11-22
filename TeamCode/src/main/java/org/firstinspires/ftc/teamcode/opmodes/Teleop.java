@@ -96,11 +96,15 @@ public class Teleop extends LinearOpMode {
             // Corner reset: gp2 RB or d-pad left. Evaluate both so each keeps its own edge state.
             boolean cornerRb = rb2.isClicked(gamepad2.right_bumper);
             boolean cornerDpad = left2.isClicked(gamepad2.dpad_left);
-            if (cornerRb || cornerDpad) {
+            if (cornerDpad) {
                 robot.drivetrain.setPoseEstimate(nearestCorner(robot.drivetrain.getPoseEstimate()));
                 gamepad2.rumble(200);
                 lastPoseReset = "corner";
                 poseResets++;
+            }
+            if (cornerRb) {
+                robot.drivetrain.setPoseEstimate(nearestCorner(robot.drivetrain.getPoseEstimate()));
+                gamepad2.rumble(200);
             }
             // Zero reset: gp2 d-pad down or back. Evaluate both so each keeps its own edge state.
             boolean zeroDpad = down2.isClicked(gamepad2.dpad_down);
