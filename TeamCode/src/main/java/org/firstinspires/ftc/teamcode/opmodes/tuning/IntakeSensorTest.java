@@ -19,6 +19,7 @@ public class IntakeSensorTest extends LinearOpMode {
         Robot robot = new Robot(hardwareMap);
         robot.setStopChecker(this::isStopRequested);
         Intake intake = robot.intake;
+        intake.readEntranceSensors = true;
 
         for (Intake.Side s : Intake.Side.values()) {
             telemetry.addData(s + " sensor", "%s%s", intake.getSensorKind(s),

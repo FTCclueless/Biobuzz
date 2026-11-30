@@ -1,6 +1,5 @@
 package org.firstinspires.ftc.teamcode.subsystems.shooter;
 
-import static org.firstinspires.ftc.teamcode.utils.Globals.ROBOT_GLOBAL_ACCELERATION;
 import static org.firstinspires.ftc.teamcode.utils.Globals.ROBOT_GLOBAL_VELOCITY;
 import static org.firstinspires.ftc.teamcode.utils.Globals.ROBOT_POSITION;
 
@@ -16,6 +15,7 @@ import org.firstinspires.ftc.teamcode.utils.RunMode;
 import org.firstinspires.ftc.teamcode.utils.TelemetryUtil;
 import org.firstinspires.ftc.teamcode.utils.Utils;
 import org.firstinspires.ftc.teamcode.utils.Vector3;
+import org.firstinspires.ftc.teamcode.utils.priority.PriorityDevice;
 import org.firstinspires.ftc.teamcode.utils.priority.nPriorityServo;
 
 @Config
@@ -33,6 +33,7 @@ public class Shooter {
     public final Turret turret;
     public final nPriorityServo hood, flywheelBlocker;
     private final ShotTable2 shooterTable;
+    private final ShotLog shotLog = new ShotLog();
 
     private boolean aimRequest = false, shootRequest = false, stopRequest = false;
     public boolean turretTrackInManual = false;
@@ -42,6 +43,8 @@ public class Shooter {
     public double targetHoodAngle = 0.0;
     public static double hoodSweep = Math.toRadians(26.43);
     public static double hoodGearRatio = 192.0 / 35.0;
+    /** Hood servo travel (rad); with hoodSweep and the ratio it sets the launch angles the hood can reach. */
+    public static double HOOD_MAX = 1.6;
 
     private boolean blockerClosed = true;
     private boolean pulseBlockerClosed;
@@ -56,6 +59,10 @@ public class Shooter {
     public static double SOTMThreshold = 10;
     /** Shoot-on-the-move: lead the hive by the robot's velocity. Off = always aim at the hive itself. */
     public static boolean SOTM = false;
+    public static ShotSolver.Method SOTM_METHOD = ShotSolver.Method.PHYSICS;
+    private final ShotSolver shotSolver = new ShotSolver();
+    /** SOTM off, or the last SOTM aim is one the hood can make at the wheel's current speed. */
+    private boolean sotmReady = true;
     /** Teleop IDLE pre-spin (in/s): the wheel waits here, and aiming only has to go to the table speed. */
     public static double TELEOP_IDLE_VELOCITY = 420;
     public static double flywheelExitReadyThresh = 50;
@@ -65,6 +72,14 @@ public class Shooter {
     public static boolean AUTO_STOP_WHEN_EMPTY = true;
     public static long EMPTY_GRACE_MS = 300;
     private long emptySince = -1;
+    /** Build the table from the calibrated flight model (ShotCalibration) instead of ShotTable2's rows.
+     *  Off until the BallFlight constants come from a fit of this robot's ShotLog session. */
+    public static boolean USE_MODEL_TABLE = false;
+
+    /** Flywheel, turret, hood and blocker written every loop they change, even over the loop budget (as the drive
+     *  is), so intake and transfer writes are the ones that wait. Off = all ranked together as before. */
+    public static boolean CRITICAL_WRITES = true;
+
     public static boolean forceUpdateVelBool = false;
     public static double forceUpdateVel;
 
@@ -75,7 +90,10 @@ public class Shooter {
         this.flywheel = new Flywheel(robot);
         this.turret = new Turret(robot);
 
-        this.shooterTable = new ShotTable2();
+        this.shooterTable = USE_MODEL_TABLE
+                ? ShotCalibration.modelTable(BallFlight.POLLEN, ShotSolver.EXIT_HEIGHT, BiobuzzField.HIVE_CELL_Z,
+                        (minLaunchAngle() + maxLaunchAngle()) / 2, ShotSolver.EXIT_RADIUS)
+                : new ShotTable2();
 
         hood = new nPriorityServo(
             new Servo[]{robot.hardwareMap.get(Servo.class, "hood")},
@@ -94,6 +112,9 @@ public class Shooter {
         );
 
         robot.hardwareQueue.addDevices(hood, flywheelBlocker);
+        for (PriorityDevice d : new PriorityDevice[]{flywheel.flywheel, turret.servos, hood, flywheelBlocker}) {
+            d.setCritical(CRITICAL_WRITES);
+        }
 
         updateBallTarget();
     }
@@ -130,7 +151,9 @@ public class Shooter {
                 TelemetryUtil.packet.put("Aim: hood.inPosition", hood.inPosition());
                 TelemetryUtil.packet.put("Aim: atVel", atVel());
                 // An empty or out-of-range shot table gives 0 in/s, which would count as "at speed".
-                if (turretResult && this.atVel() /*&& hood.inPosition() && minFlywheelVelocity > 0*/) {
+                // SOTM checks the turret, hood and wheel itself, against where they'll be when the ball leaves.
+                boolean sotmGate = SOTM && !turretKilled;
+                if (sotmGate ? sotmReady : turretResult && this.atVel() && sotmReady /*&& hood.inPosition() && minFlywheelVelocity > 0*/) {
                     state = State.READY;
                 }
                 flywheel.setTargetVelocity(forceUpdateVelBool ? forceUpdateVel : minFlywheelVelocity);
@@ -145,7 +168,7 @@ public class Shooter {
                 break;
             }
             case READY: {
-                if (!this.atVel(flywheelExitReadyThresh) && Globals.RUNMODE == RunMode.TELEOP) {
+                if ((!SOTM && !this.atVel(flywheelExitReadyThresh) && Globals.RUNMODE == RunMode.TELEOP) || !sotmReady) {
                     state = State.AIMING;
                 }
 
@@ -187,7 +210,8 @@ public class Shooter {
             case SHOOT: {
                 shootRequest = false;
                 predictGoal2AxisInterpolate();
-                setShooterBlocker(false);
+                // Mid-burst, hold the next ball behind the blocker while the shot isn't one to take.
+                setShooterBlocker(SOTM && !sotmReady);
                 flywheel.setTargetVelocity(forceUpdateVelBool ? forceUpdateVel : minFlywheelVelocity);
                 setHoodAngle(targetHoodAngle);
 
@@ -227,6 +251,7 @@ public class Shooter {
 
         updateBlockerPulse();
         flywheel.update();
+        logShot(); // every state: ShooterTester's calibration session runs in TEST
         if (turretKilled) turret.setTargetAngle(0); // after the states, so nothing re-aims it this loop
         turret.update();
 
@@ -295,9 +320,10 @@ public class Shooter {
     }
 
     private void applyBlockerPosition() {
-        boolean closed = blockerPulseUntilNanos != 0 ? pulseBlockerClosed : blockerClosed;
-        flywheelBlocker.setTargetPos(closed ? latchBlockPos : latchOpenPos);
+        flywheelBlocker.setTargetPos(blockerClosedNow() ? latchBlockPos : latchOpenPos);
     }
+
+    private boolean blockerClosedNow() { return blockerPulseUntilNanos != 0 ? pulseBlockerClosed : blockerClosed; }
 
     public void updateBallTarget() {
         ballTarget = targetOverride != null ? targetOverride
@@ -334,8 +360,13 @@ public class Shooter {
 
     /** Hood servo angle for a ball launch angle (rad, from horizontal), clipped to the hood's travel. */
     public static double hoodAngleForLaunch(double launchAngle) {
-        return Utils.minMaxClip((launchAngle - hoodSweep) * hoodGearRatio, 0, 1.6);
+        return Utils.minMaxClip((launchAngle - hoodSweep) * hoodGearRatio, 0, HOOD_MAX);
     }
+
+    public static double minLaunchAngle() { return hoodSweep; }
+    /** Where the hood is now (servo model), as a launch angle. */
+    public double launchAngleNow() { return hoodSweep + hood.getCurrentAngle() / hoodGearRatio; }
+    public static double maxLaunchAngle() { return hoodSweep + HOOD_MAX / hoodGearRatio; }
 
     /** Fixed shot: flywheel speed (in/s) and launch angle in degrees, same units as ShotTable2. */
     public void setShooter(double flywheelVel, double launchDeg) {
@@ -390,9 +421,22 @@ public class Shooter {
         return false;
     }
 
+    /** ShotLog row when a ball leaves: distance from the turret axis (where the solver measures from). */
+    private void logShot() {
+        if (!ShotLog.ENABLED) return;
+        updateBallTarget();
+        double c = Math.cos(ROBOT_POSITION.heading), sn = Math.sin(ROBOT_POSITION.heading);
+        double ax = ROBOT_POSITION.x + ShotSolver.TURRET_OFFSET_X * c - ShotSolver.TURRET_OFFSET_Y * sn;
+        double ay = ROBOT_POSITION.y + ShotSolver.TURRET_OFFSET_X * sn + ShotSolver.TURRET_OFFSET_Y * c;
+        shotLog.update(flywheel.getTotalShots(), !blockerClosedNow(), Math.hypot(ballTarget.x - ax, ballTarget.y - ay),
+                flywheel.getFilteredVelocity(), launchAngleNow(),
+                ROBOT_GLOBAL_VELOCITY.x, ROBOT_GLOBAL_VELOCITY.y, ROBOT_GLOBAL_VELOCITY.heading);
+    }
+
     public void predictGoal2AxisInterpolate() {
         updateBallTarget();
         double currFlywheelVel = flywheel.getFilteredVelocity();
+        sotmReady = true;
 
         double initialDist = Math.hypot(ballTarget.x - ROBOT_POSITION.x, ballTarget.y - ROBOT_POSITION.y);
         double virtualX = ballTarget.x;
@@ -400,21 +444,33 @@ public class Shooter {
         minFlywheelVelocity = shooterTable.getFlywheelForDistance(initialDist);
         targetHoodAngle = shooterTable.getLaunchAngleForDistanceAndFlywheel(initialDist, currFlywheelVel);
 
-        if (SOTM && Math.hypot(ROBOT_GLOBAL_VELOCITY.x, ROBOT_GLOBAL_VELOCITY.y) >= SOTMThreshold && currFlywheelVel >= 300) {
-            // Launch angle is from horizontal, so the ball's horizontal speed is v*cos.
-            double time = initialDist / (currFlywheelVel / 2 * Math.cos(targetHoodAngle));
-
-            virtualX = ballTarget.x - (ROBOT_GLOBAL_VELOCITY.x * time + 0.5 * ROBOT_GLOBAL_ACCELERATION.x * time * time);
-            virtualY = ballTarget.y - (ROBOT_GLOBAL_VELOCITY.y * time + 0.5 * ROBOT_GLOBAL_ACCELERATION.y * time * time);
+        if (SOTM) {
+            // Continuous at v = 0 (it reduces to the table from the turret's exit point), so no speed gate.
+            ShotSolver.Shot shot = shotSolver.solve(SOTM_METHOD, ROBOT_POSITION, ROBOT_GLOBAL_VELOCITY,
+                    robot.sensors.loopTime, flywheel.getRawVelocity(), turret.getAngle(), launchAngleNow(),
+                    ballTarget, shooterTable, BallFlight.POLLEN);
+            minFlywheelVelocity = shot.wheelTarget;
+            sotmReady = shot.ready;
+            targetHoodAngle = shot.launchAngle;
 
             Canvas canvas = TelemetryUtil.packet.fieldOverlay();
             canvas.setStroke(Globals.isRed ? "#ff4000" : "#0040ff");
             canvas.setStrokeWidth(2);
-            canvas.strokeCircle(virtualX, virtualY, 2.5);
-
-            double virtualDist = Math.hypot(virtualX - ROBOT_POSITION.x, virtualY - ROBOT_POSITION.y);
-            minFlywheelVelocity = shooterTable.getFlywheelForDistance(virtualDist);
-            targetHoodAngle = shooterTable.getLaunchAngleForDistanceAndFlywheel(virtualDist, currFlywheelVel);
+            canvas.strokeCircle(shot.virtualX, shot.virtualY, 2.5);
+            TelemetryUtil.packet.put("Aim : SOTM method", shot.method);
+            TelemetryUtil.packet.put("Aim : SOTM note", shot.note);
+            TelemetryUtil.packet.put("Aim : SOTM solve (ms)", shot.solveMs);
+            TelemetryUtil.packet.put("Aim : SOTM flight time (s)", shot.flightTime);
+            TelemetryUtil.packet.put("Aim : SOTM speed scale", shot.speedScale);
+            TelemetryUtil.packet.put("Aim : SOTM release in (s)", shot.releaseIn);
+            TelemetryUtil.packet.put("Aim : SOTM ready", shot.ready);
+            TelemetryUtil.packet.put("Aim : SOTM expected miss (in)", shot.expectedMiss);
+            TelemetryUtil.packet.put("Aim : SOTM servo travel left (s)", shot.travel);
+            TelemetryUtil.packet.put("Aim : SOTM wheel at release", shot.wheelAtRelease);
+            TelemetryUtil.packet.put("Aim : target hood launch angle (deg)", Math.toDegrees(targetHoodAngle));
+            targetHoodAngle = hoodAngleForLaunch(targetHoodAngle);
+            turret.setTargetAngle(shot.turretAngle);
+            return;
         }
 
         TelemetryUtil.packet.put("Aim : target hood launch angle (deg)", Math.toDegrees(targetHoodAngle));

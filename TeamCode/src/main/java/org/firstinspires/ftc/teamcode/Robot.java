@@ -19,6 +19,7 @@ import org.firstinspires.ftc.teamcode.utils.Globals;
 import org.firstinspires.ftc.teamcode.utils.TelemetryUtil;
 import org.firstinspires.ftc.teamcode.utils.priority.AsyncWriter;
 import org.firstinspires.ftc.teamcode.utils.priority.HardwareQueue;
+import org.firstinspires.ftc.teamcode.utils.priority.PowerPriority;
 import org.firstinspires.ftc.teamcode.subsystems.drive.Drivetrain;
 import org.firstinspires.ftc.teamcode.vision.BallDetection;
 
@@ -39,6 +40,7 @@ public class Robot {
     public BallDetection balls;
 
     private BooleanSupplier stopChecker = null;
+    private final PowerPriority powerPriority = new PowerPriority();
     public ArrayList<Consumer<Canvas>> canvasDrawTasks = new ArrayList<>();
 
     public Robot(HardwareMap hardwareMap) { this(hardwareMap, false); }
@@ -75,9 +77,12 @@ public class Robot {
         drivetrain.update();
         // Right after the pose update, every loop: balls are already tracked when the auto wants them.
         if (balls != null) balls.update();
-        intake.update();
+        // Shooter first: a shot it starts this loop feeds this loop, not one loop later.
         shooter.update();
+        intake.update();
         //flower.update();
+        // Battery priority: flywheel > (drive, untouched) > transfer > intake rollers.
+        powerPriority.update(shooter.flywheel.batteryLimited(), sensors.loopTime, intake.intakeMotor, intake.transferMotor);
 
         if (this.stopChecker != null && this.stopChecker.getAsBoolean()) return;
 
@@ -120,6 +125,11 @@ public class Robot {
         TelemetryUtil.packet.put("Async Hub Writes", Globals.ASYNC_HUB_WRITES);
         TelemetryUtil.packet.put("Async Write (ms)", AsyncWriter.writeMillis);
         TelemetryUtil.packet.put("Async Pending", AsyncWriter.pendingCount());
+        // Deferred > 0 means the loop ran out of budget and some intake writes waited a loop.
+        TelemetryUtil.packet.put("Queue critical / ranked / deferred", HardwareQueue.lastCriticalWrites + " / "
+                + HardwareQueue.lastRankedWrites + " / " + HardwareQueue.lastDeferred);
+        TelemetryUtil.packet.put("Power priority shed (motors)", powerPriority.level());
+        TelemetryUtil.packet.put("Power scale intake / transfer", intake.intakeMotor.powerScale + " / " + intake.transferMotor.powerScale);
 
         TelemetryUtil.sendTelemetry();
         LogUtil.send();

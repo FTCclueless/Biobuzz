@@ -46,6 +46,10 @@ public class Intake {
     public static int PRELOAD = 4;
 
 
+    /** Powers below are what they do at this battery voltage; the motors scale by it / battery so a fresh and a
+     *  tired battery feed the same. 0 = off (raw power). */
+    public static double NOMINAL_VOLTAGE = 12.0;
+
     public static double EJECT_POWER = 0.7;
 
     public static double REJECT_POWER = 1.0;
@@ -105,6 +109,9 @@ public class Intake {
     /** INTAKE runs the rollers at rollerSlowIntakePower instead of rollerIntakePower. */
     public boolean slowIntake = false;
     private int lastDirection = 0;
+    /** The entrance sensors are I2C reads every loop and nothing in a match uses them while ball counting is
+     *  off, so only the sensor testers turn this on. */
+    public boolean readEntranceSensors = false;
 
     private long rejectStart = -1;
     private String rejectReason = "";
@@ -146,11 +153,12 @@ public class Intake {
 
     public void update() {
         long now = System.currentTimeMillis();
+        intakeMotor.compensateTo = transferMotor.compensateTo = state == State.TEST ? 0 : NOMINAL_VOLTAGE; // testers stay raw
 
         //counter.shot(robot.shooter.flywheel.consumeShots());
         for (Side s : Side.values()) {
             EntranceSensor es = sensors[s.ordinal()];
-            es.read();
+            if (readEntranceSensors) es.read();
             //counter.update(s.ordinal(), es.present, lastDirection, now);
         }
         boolean intaking = state == State.INTAKE;

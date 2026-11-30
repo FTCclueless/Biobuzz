@@ -33,6 +33,15 @@ public class FlywheelIntegralTest {
     }
 
     @Test
+    public void velocityFilterHasTheSameTimeConstantAtAnyLoopTime() {
+        assertEquals(Flywheel.VELOCITY_FILTER_LOW, Flywheel.filterAlpha(0, 0.02), 1e-12); // unchanged at 20 ms
+        // One 40 ms loop leaves what two 20 ms loops leave: (1 - alpha)^2 of the old value.
+        double two = Math.pow(1 - Flywheel.VELOCITY_FILTER_LOW, 2);
+        assertEquals(two, 1 - Flywheel.filterAlpha(0, 0.04), 1e-12);
+        assertEquals(Flywheel.VELOCITY_FILTER_HIGH, Flywheel.filterAlpha(1000, 0.02), 1e-12);
+    }
+
+    @Test
     public void withoutIntegralAFeedforwardErrorLeavesAnOffset() {
         // The bug seen on the robot: ~1 V too much feedforward settles ~10 in/s high.
         assertTrue(settle(0, 1.1) > 478);

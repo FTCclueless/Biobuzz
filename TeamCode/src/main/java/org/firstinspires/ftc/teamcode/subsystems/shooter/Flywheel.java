@@ -58,7 +58,11 @@ public class Flywheel {
     /** Reads each motor's power and current back from the hub every 10th loop: 4 extra bus reads, keep off for matches. */
     public static boolean DEBUG_MOTORS = false;
 
+    /** Loop time the LQR gain is built for until the measured loop time is known; after that the gain
+     *  is rebuilt whenever the smoothed loop time drifts more than 10% from what it was built at. */
     public static double CONTROL_DT = 0.02;
+    /** The volts the controller may ever ask for (and the most the current cap allows). */
+    static final double MAX_VOLTS = 12.0;
     // Command-to-measurement delay (s) the LQR predicts across: the hub's velocity reading and
     // the motor write each lag about a loop. Without it the near-deadbeat gain oscillates.
     public static double LATENCY = 0.00;
@@ -89,6 +93,8 @@ public class Flywheel {
     public static double VELOCITY_FILTER_THRESH = 60.0;
     public static double VELOCITY_FILTER_LOW = 0.05;
     public static double VELOCITY_FILTER_HIGH = 0.5;
+    /** The two filter gains above are per loop of this length; other loop times get the same time constant. */
+    public static double VELOCITY_FILTER_REF_DT = 0.02;
 
     public static double AT_VEL_THRESH = 20.0;
 
@@ -100,6 +106,7 @@ public class Flywheel {
     private LQRController controller;
     private double builtWith_kV, builtWith_kA, builtWith_kS, builtWith_dt, builtWith_latency;
     private double builtWith_maxError, builtWith_maxEffort;
+    private double loopEst = 0, builtDt;
 
     private double targetVelocity = 0.0;
     private double rampedTarget = 0.0;
@@ -132,10 +139,11 @@ public class Flywheel {
     }
 
     private void rebuildController() {
-        controller = new LQRController(MechanismModel.flywheel(kV, kA, kS), CONTROL_DT)
+        builtDt = loopEst > 0 ? loopEst : CONTROL_DT;
+        controller = new LQRController(MechanismModel.flywheel(kV, kA, kS), builtDt)
                 .tolerances(new double[]{MAX_VELOCITY_ERROR}, MAX_EFFORT)
 
-                .outputLimits(0.0, 12.0)
+                .outputLimits(0.0, MAX_VOLTS)
                 .latencyCompensation(LATENCY)
                 .voltageCompensation(true);
         builtWith_kV = kV;
@@ -152,20 +160,19 @@ public class Flywheel {
                 || CONTROL_DT != builtWith_dt
                 || LATENCY != builtWith_latency
                 || MAX_VELOCITY_ERROR != builtWith_maxError
-                || MAX_EFFORT != builtWith_maxEffort;
+                || MAX_EFFORT != builtWith_maxEffort
+                || (loopEst > 0 && Math.abs(loopEst - builtDt) > 0.1 * builtDt);
     }
 
     public void update() {
+        // The first loop's loopTime spans since boot; a pause can be long too. Neither is a real step.
+        boolean realStep = robot.sensors.loopTime > 0 && robot.sensors.loopTime < 0.1;
+        double dt = realStep ? robot.sensors.loopTime : CONTROL_DT;
+        if (realStep) loopEst = loopEst == 0 ? dt : loopEst + 0.05 * (dt - loopEst);
         if (constantsChanged()) rebuildController();
 
         double actualVelocity = getRawVelocity();
-        double alpha = Math.abs(actualVelocity - filteredVelocity) <= VELOCITY_FILTER_THRESH
-                ? VELOCITY_FILTER_LOW : VELOCITY_FILTER_HIGH;
-        filteredVelocity = filteredVelocity * (1 - alpha) + actualVelocity * alpha;
-
-        // The first loop's loopTime spans since boot; a pause can be long too. Neither is a real step.
-        double dt = robot.sensors.loopTime > 0 && robot.sensors.loopTime < 0.1
-                ? robot.sensors.loopTime : CONTROL_DT;
+        filteredVelocity += filterAlpha(actualVelocity - filteredVelocity, dt) * (actualVelocity - filteredVelocity);
         if (filteredVelocity < SPIN_UP_THRESH && targetVelocity > rampedTarget) {
             rampedTarget = Math.min(targetVelocity, rampedTarget + MAX_SPIN_UP_ACCEL * dt);
         } else {
@@ -205,6 +212,8 @@ public class Flywheel {
         TelemetryUtil.packet.put("Flywheel : Feedback (V)", controller.lastFeedback());
         TelemetryUtil.packet.put("Flywheel : Integral (V)", integral);
         TelemetryUtil.packet.put("Flywheel : Saturated", controller.isSaturated() ? 1 : 0);
+        TelemetryUtil.packet.put("Flywheel : Battery limited", batteryLimited() ? 1 : 0);
+        TelemetryUtil.packet.put("Flywheel : Gain built for loop (ms)", builtDt * 1000);
         TelemetryUtil.packet.put("Flywheel : FF source", usingTable() ? 1 : 0);
         // Held steady, these two should match. Applied well below table = speed reads high or the
         // feedforward table is stale for this robot; re-run the characterizer.
@@ -219,6 +228,20 @@ public class Flywheel {
         }
         LogUtil.flywheelTarget.set(targetVelocity);
         LogUtil.flywheelVelocity.set(actualVelocity);
+    }
+
+    /** Share of a new reading the filter takes: the per-VELOCITY_FILTER_REF_DT gain, compounded over dt. */
+    static double filterAlpha(double error, double dt) {
+        double alpha = Math.abs(error) <= VELOCITY_FILTER_THRESH ? VELOCITY_FILTER_LOW : VELOCITY_FILTER_HIGH;
+        return 1 - Math.pow(1 - alpha, dt / VELOCITY_FILTER_REF_DT);
+    }
+
+    /** The battery, not the 12 V or current cap, is what holds the wheel back: other motors giving way would help.
+     *  A target past what MAX_VOLTS holds doesn't count; no battery reaches it, so shedding would never end. */
+    public boolean batteryLimited() {
+        double vBat = robot.sensors.getVoltage();
+        return targetVelocity > 1.0 && controller.isSaturated() && controller.lastOutputVolts() >= vBat - 1e-6
+                && steadyVolts(targetVelocity) <= MAX_VOLTS;
     }
 
     private double feedforwardVolts(double reference, double dt) {
@@ -240,7 +263,7 @@ public class Flywheel {
 
     /** Most volts that keep each motor within MAX_MOTOR_AMPS of its holding current at this speed. */
     static double maxVolts(double velocity) {
-        return Math.min(12.0, steadyVolts(velocity) + MAX_MOTOR_AMPS * MOTOR_RESISTANCE);
+        return Math.min(MAX_VOLTS, steadyVolts(velocity) + MAX_MOTOR_AMPS * MOTOR_RESISTANCE);
     }
 
     static double motorAmps(double volts, double velocity) {
