@@ -179,7 +179,7 @@ public class Shooter {
                 flywheel.setTargetVelocity(forceUpdateVelBool ? forceUpdateVel : minFlywheelVelocity);
                 setHoodAngle(targetHoodAngle);
 
-                if (shootRequest /* && (isRobotInZone(0,0,-72,72,-72,-72) || isRobotInZone(48,0,72,24,72,-24)) */) {
+                if (shootRequest && !hiveHold() /* && (isRobotInZone(0,0,-72,72,-72,-72) || isRobotInZone(48,0,72,24,72,-24)) */) {
                     setShooterBlocker(false);
                     if (blockerPulseUntilNanos == 0 && flywheelBlocker.inPosition()) {
                         state = State.SHOOT;
@@ -187,7 +187,7 @@ public class Shooter {
                     }
                 }
 
-                if (autoShootIfInZone && isRobotInZone() && Math.hypot(ROBOT_GLOBAL_VELOCITY.x, ROBOT_GLOBAL_VELOCITY.y) < SOTMThreshold) {
+                if (autoShootIfInZone && !hiveHold() && isRobotInZone() && Math.hypot(ROBOT_GLOBAL_VELOCITY.x, ROBOT_GLOBAL_VELOCITY.y) < SOTMThreshold) {
                     setShooterBlocker(false);
                     if (blockerPulseUntilNanos == 0 && flywheelBlocker.inPosition()) {
                         state = State.SHOOT;
@@ -211,7 +211,7 @@ public class Shooter {
                 shootRequest = false;
                 predictGoal2AxisInterpolate();
                 // Mid-burst, hold the next ball behind the blocker while the shot isn't one to take.
-                setShooterBlocker(SOTM && !sotmReady);
+                setShooterBlocker(SOTM && !sotmReady || hiveHold());
                 flywheel.setTargetVelocity(forceUpdateVelBool ? forceUpdateVel : minFlywheelVelocity);
                 setHoodAngle(targetHoodAngle);
 
@@ -326,8 +326,22 @@ public class Shooter {
     private boolean blockerClosedNow() { return blockerPulseUntilNanos != 0 ? pulseBlockerClosed : blockerClosed; }
 
     public void updateBallTarget() {
+        int up = robot.hive != null ? robot.hive.upSide() : 0; // AprilTags: which cell is up
+        if (up != lastUp && lastUp != 0) retargeting = true; // the other cell: the turret has to swing over
+        lastUp = up;
         ballTarget = targetOverride != null ? targetOverride
+                : up != 0 ? BiobuzzField.hiveCell(Globals.isRed, up)
                 : BiobuzzField.nearestHiveCell(Globals.isRed, ROBOT_POSITION);
+    }
+
+    private int lastUp = 0;
+    private boolean retargeting = false;
+
+    /** Balls wait behind the blocker while the hive is mid-flip (launching then could move it illegally,
+     *  G417) and after it, until the turret has swung to the new up cell. */
+    public boolean hiveHold() {
+        if (retargeting && turret.inPosition() && !turret.atLimit()) retargeting = false;
+        return retargeting || robot.hive != null && robot.hive.tipping();
     }
 
     /** Point the turret at the nearest hive cell (no shoot-on-the-move lead). */

@@ -33,7 +33,7 @@ public class OneTipRedAuto extends LinearOpMode
         Globals.RUNMODE = RunMode.AUTO;
         BiobuzzField.setSide(BiobuzzField.Side.RED);
 
-        robot = new Robot(hardwareMap);
+        robot = new Robot(hardwareMap, true); // vision: the hive tracker reads the up cell from the AprilTags
         robot.setStopChecker(this::isStopRequested);
         Pose2d startBase = BiobuzzField.field().start();
         robot.drivetrain.setPoseEstimate(startBase);
@@ -52,7 +52,11 @@ public class OneTipRedAuto extends LinearOpMode
 
         telemetry.addLine("Red Auto");
         telemetry.update();
-        while (opModeInInit()) robot.update();
+        while (opModeInInit()) {
+            robot.update();
+            telemetry.addData("Hive up cell", robot.hive == null ? "no AprilTag camera: nearest cell" : robot.hive.describe());
+            telemetry.update();
+        }
         if (isStopRequested()) return;
 
         LogUtil.init();
@@ -86,26 +90,32 @@ public class OneTipRedAuto extends LinearOpMode
 
     private void follow(Path path) {
         robot.drivetrain.follow(path);
-        robot.waitWhile(robot.drivetrain::isBusy);
+        robot.waitWhileWithTimeout(robot.drivetrain::isBusy, FOLLOW_TIMEOUT_MS);
+        if (robot.drivetrain.isBusy()) robot.drivetrain.stop(); // pinned on something: stop pushing, carry on
     }
 
-    static final long READY_TIMEOUT_MS = 2500;
+    /** A path that hasn't finished by now is abandoned: a robot pinned on a wall never finishes. */
+    public static long FOLLOW_TIMEOUT_MS = 5000;
+    public static long READY_TIMEOUT_MS = 2500;
+    /** Extra wait allowed on top of shootDuration while the hive flips. */
+    public static long HIVE_HOLD_LIMIT_MS = 2000;
 
     private void shoot(Path shootMovement, boolean goToShootPos){
-        if(goToShootPos) {
-            robot.drivetrain.follow(shootMovement);
-            robot.waitWhile(robot.drivetrain.follower::isBusy);
-            robot.waitWhileWithTimeout(() -> robot.shooter.state != Shooter.State.READY, READY_TIMEOUT_MS);
-        } else{
-            robot.waitWhileWithTimeout(() -> robot.shooter.state != Shooter.State.READY, READY_TIMEOUT_MS);
-        }
+        if (goToShootPos) follow(shootMovement);
+        robot.waitWhileWithTimeout(() -> robot.shooter.state != Shooter.State.READY, READY_TIMEOUT_MS);
 
         // A target speed out of the flywheel's reach never reads READY, and AIMING ignores reqShoot: fire at the speed it reached.
         if (robot.shooter.state == Shooter.State.AIMING) robot.shooter.state = Shooter.State.READY;
         robot.shooter.reqShoot(true);
-        robot.waitFor(shootDuration);
+        // Only time with the hive settled counts: a flip holds the balls, it doesn't use up the volley.
+        long left = shootDuration, last = System.currentTimeMillis(), giveUpAt = last + shootDuration + HIVE_HOLD_LIMIT_MS;
+        while (left > 0 && opModeIsActive() && System.currentTimeMillis() < giveUpAt) {
+            robot.update();
+            long now = System.currentTimeMillis();
+            if (!robot.shooter.hiveHold()) left -= now - last;
+            last = now;
+        }
         robot.shooter.reqStop(true);
         robot.shooter.reqAim(true);
-
     }
 }
