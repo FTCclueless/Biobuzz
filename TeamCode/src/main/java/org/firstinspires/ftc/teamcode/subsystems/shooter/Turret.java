@@ -1,7 +1,7 @@
 package org.firstinspires.ftc.teamcode.subsystems.shooter;
 
 import com.acmerobotics.dashboard.config.Config;
-// import com.qualcomm.robotcore.hardware.DcMotorEx;
+import com.qualcomm.robotcore.hardware.AnalogInput;
 import com.qualcomm.robotcore.hardware.Servo;
 
 import org.firstinspires.ftc.teamcode.Robot;
@@ -17,7 +17,7 @@ public class Turret {
 
     public static final boolean[] SERVO_REVERSED = {true, false, false};
 
-    // public static final String ENCODER_PORT = "rightFront";
+    public static String ENCODER_NAME = "turret_encoder";
 
     // Servo position that points the turret straight ahead.
     public static double ZERO_POSITION = 0.697;
@@ -26,13 +26,15 @@ public class Turret {
 
     public static double POSITION_PER_RADIAN = SERVO_TYPE.positionPerRadian;
 
-    // public static boolean USE_ENCODER = true;
+    public static double ENCODER_MAX_VOLTS = 3.3;
 
-    // public static double TICKS_PER_TURRET_REV = 8192 * 4;
+    public static double ENCODER_ZERO_VOLTS = 0.0;
 
-    // public static boolean ENCODER_REVERSED = false;
+    public static double ENCODER_TURNS_PER_TURRET_TURN = 1.0;
 
-    // public static long ZERO_SETTLE_MS = 1200;
+    public static boolean ENCODER_REVERSED = false;
+
+    public static boolean ENCODER_TRIM = false;
 
     public static double MIN_ANGLE = Math.toRadians(-180);
     public static double MAX_ANGLE = Math.toRadians(90);
@@ -45,28 +47,26 @@ public class Turret {
     public static double MAX_TARGET_RATE = 8.0;
     public static double IN_POSITION_TOLERANCE = Math.toRadians(1.5);
 
-    // public static double TRIM_GAIN = 2.0;
+    public static double TRIM_GAIN = 2.0;
 
-    // public static double TRIM_WINDOW = Math.toRadians(6);
+    public static double TRIM_WINDOW = Math.toRadians(6);
 
-    // public static double MAX_TRIM = Math.toRadians(4);
+    public static double MAX_TRIM = Math.toRadians(4);
 
-    // public static double TRIM_MAX_TARGET_RATE = 0.5;
+    public static double TRIM_MAX_TARGET_RATE = 0.5;
 
     private final Robot robot;
     public final nPriorityServo servos;
-    // private final DcMotorEx encoder;
+    private final AnalogInput encoder;
 
-    // private boolean zeroed = false;
-    // private long settleStart = 0;
-    // private int zeroTicks = 0;
-    // private double encoderAngle = 0;
+    private double encoderVolts = 0;
+    private double encoderAngle = 0;
 
     private double requestedTarget = 0;
     private double target = 0;
     private double lastTarget = 0;
     private double targetRate = 0;
-    // private double trim = 0;
+    private double trim = 0;
     private double command = 0;
     private Double manualPosition = null;
 
@@ -77,22 +77,24 @@ public class Turret {
 
         servos = new nPriorityServo(s, "turret", SERVO_TYPE, 0, MAX_POSITION, ZERO_POSITION, SERVO_REVERSED, 5, 6);
         robot.hardwareQueue.addDevice(servos);
-        // encoder = ENCODER_PORT.isEmpty() ? null : robot.hardwareMap.tryGet(DcMotorEx.class, ENCODER_PORT);
+        encoder = robot.hardwareMap.tryGet(AnalogInput.class, ENCODER_NAME);
     }
 
-    // public boolean hasEncoder() { return encoder != null; }
+    public boolean hasEncoder() { return encoder != null; }
 
-    // private boolean encoderActive() { return encoder != null && USE_ENCODER; }
-
-    // private void readEncoder() {
-        // if (encoder == null) return;
-        // double sign = ENCODER_REVERSED ? -1 : 1;
-        // encoderAngle = sign * (encoder.getCurrentPosition() - zeroTicks)
-                // / TICKS_PER_TURRET_REV * 2 * Math.PI;
-    // }
+    private void readEncoder() {
+        if (encoder == null) return;
+        encoderVolts = encoder.getVoltage();
+        double turn = (encoderVolts - ENCODER_ZERO_VOLTS) / ENCODER_MAX_VOLTS;
+        if (ENCODER_REVERSED) turn = -turn;
+        double step = 2 * Math.PI / ENCODER_TURNS_PER_TURRET_TURN;
+        double raw = turn * step;
+        double reference = servoEstimate() - trim;
+        encoderAngle = raw + Math.round((reference - raw) / step) * step;
+    }
 
     public void update() {
-        // readEncoder();
+        readEncoder();
         double dt = robot.sensors.loopTime > 0 ? robot.sensors.loopTime : 0.02;
 
         double rawRate = (target - lastTarget) / dt;
@@ -100,17 +102,16 @@ public class Turret {
         targetRate = Math.max(-MAX_TARGET_RATE, Math.min(MAX_TARGET_RATE, targetRate));
         lastTarget = target;
 
-        // updateZero();
-
-        // if (zeroed && encoderActive() && TRIM_GAIN > 0
-                // && Math.abs(targetRate) < TRIM_MAX_TARGET_RATE
-                // && Math.abs(target - encoderAngle) < TRIM_WINDOW) {
-            // trim += TRIM_GAIN * (target - encoderAngle) * dt;
-            // trim = Math.max(-MAX_TRIM, Math.min(MAX_TRIM, trim));
-        // }
+        if (encoder != null && ENCODER_TRIM && manualPosition == null
+                && Math.abs(targetRate) < TRIM_MAX_TARGET_RATE
+                && Math.abs(target - encoderAngle) < TRIM_WINDOW) {
+            trim += TRIM_GAIN * (target - encoderAngle) * dt;
+            trim = Math.max(-MAX_TRIM, Math.min(MAX_TRIM, trim));
+        }
+        if (!ENCODER_TRIM || encoder == null) trim = 0;
 
         double lead = targetRate * dt * LEAD_LOOPS;
-        command = clampToWindow(target + lead);
+        command = clampToWindow(target + trim + lead);
 
         double pos = manualPosition != null ? manualPosition
                 : ZERO_POSITION + command * POSITION_PER_RADIAN;
@@ -120,8 +121,9 @@ public class Turret {
         TelemetryUtil.packet.put("Turret : Target (deg)", Math.toDegrees(target));
         TelemetryUtil.packet.put("Turret : Error (deg)", Math.toDegrees(target - getAngle()));
         TelemetryUtil.packet.put("Turret : Servo estimate (deg)", Math.toDegrees(servoEstimate()));
-        // TelemetryUtil.packet.put("Turret : Trim (deg)", Math.toDegrees(trim));
-        // TelemetryUtil.packet.put("Turret : Zeroed", zeroed ? 1 : 0);
+        TelemetryUtil.packet.put("Turret : Encoder volts", encoderVolts);
+        TelemetryUtil.packet.put("Turret : Encoder angle (deg)", Math.toDegrees(encoderAngle));
+        TelemetryUtil.packet.put("Turret : Trim (deg)", Math.toDegrees(trim));
         LogUtil.turretAngle.set(getAngle());
         LogUtil.turretTarget.set(target);
     }
@@ -217,14 +219,14 @@ public class Turret {
     }
 
     public double getAngle() {
-        return servoEstimate();
+        return servoEstimate() - trim;
     }
 
-    // public double getEncoderAngle() { return encoderAngle; }
+    public double getEncoderAngle() { return encoderAngle; }
 
     public double getTargetAngle() { return target; }
 
-    // public double getTrim() { return trim; }
+    public double getTrim() { return trim; }
 
     // public boolean isZeroed() { return zeroed; }
 
