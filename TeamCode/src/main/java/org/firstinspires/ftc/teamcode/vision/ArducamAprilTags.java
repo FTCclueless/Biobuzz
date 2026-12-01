@@ -30,6 +30,7 @@ import java.util.concurrent.TimeUnit;
  * Arducam (any UVC webcam) + FTC SDK VisionPortal + AprilTagProcessor, for the BIOBUZZ tags.
  *
  * Robot configuration: add a Webcam named CAMERA_NAME on the Control Hub's USB port.
+ * Frames go through ClaheProcessor (local contrast boost) before tag detection.
  *
  * What you get per tag:
  *  - the SDK's camera-relative ftcPose (range / bearing / yaw...),
@@ -98,6 +99,7 @@ public class ArducamAprilTags {
         }
     }
 
+    public final ClaheProcessor clahe = new ClaheProcessor();
     public final AprilTagProcessor processor;
     public final VisionPortal portal;
     private boolean controlsSet = false;
@@ -135,7 +137,7 @@ public class ArducamAprilTags {
                 .setCamera(hardwareMap.get(WebcamName.class, CAMERA_NAME))
                 .setCameraResolution(new Size(WIDTH, HEIGHT))
                 .setStreamFormat(MJPEG ? VisionPortal.StreamFormat.MJPEG : VisionPortal.StreamFormat.YUY2)
-                .addProcessor(processor)
+                .addProcessors(clahe, processor) // order matters: CLAHE edits the frame the tag detector reads
                 .build();
 
         if (STREAM_TO_DASHBOARD && TelemetryUtil.dashboard != null) {

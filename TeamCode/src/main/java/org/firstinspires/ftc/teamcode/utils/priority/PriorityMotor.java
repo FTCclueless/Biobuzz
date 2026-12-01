@@ -14,6 +14,12 @@ public class PriorityMotor extends PriorityDevice {
 
     Sensors sensors;
 
+    /** Volts the powers are meant at (0 = off): power * this / battery, so a power gives the same volts on any battery. */
+    public double compensateTo = 0;
+    /** Set by PowerPriority: the share of the commanded power this motor may use while the battery is short. */
+    public double powerScale = 1;
+    private double lastScale = 1;
+
     private double minPowerToOvercomeStaticFriction = 0.0;
     public static final int SWITCH_FROM_STATIC_TO_KINETIC_FRICTION = 75;
     private double minPowerToOvercomeKineticFriction = 0.0;
@@ -52,6 +58,7 @@ public class PriorityMotor extends PriorityDevice {
         if (lastPower == 0) {
             lastZeroTime = System.currentTimeMillis();
         }
+        if (compensateTo > 0) power *= compensateTo / sensors.getVoltage();
         power = Utils.minMaxClip(power, -1.0, 1.0);
         double m = (System.currentTimeMillis() > SWITCH_FROM_STATIC_TO_KINETIC_FRICTION + lastZeroTime ? minPowerToOvercomeKineticFriction : minPowerToOvercomeStaticFriction) * (13.5/sensors.getVoltage());
         power *= 1-m;
@@ -100,10 +107,10 @@ public class PriorityMotor extends PriorityDevice {
     protected double commandedValue() { return power; }
 
     @Override
-    protected boolean hasPendingWrite() { return power != lastPower; }
+    protected boolean hasPendingWrite() { return power != lastPower || (power != 0 && powerScale != lastScale); }
 
     @Override
-    protected double error() { return Math.abs(power - lastPower); }
+    protected double error() { return Math.abs(power * powerScale - lastPower * lastScale); }
 
     @Override
     protected double getPriority(double timeRemaining) {
@@ -122,8 +129,9 @@ public class PriorityMotor extends PriorityDevice {
     @Override
     protected void update() {
         for (int i = 0; i < motor.length; i ++) {
-            AsyncWriter.setPower(motor[i], power * multipier[i]);
+            AsyncWriter.setPower(motor[i], power * powerScale * multipier[i]);
         }
+        lastScale = powerScale;
         if (power == 0){
             lastZeroTime = System.currentTimeMillis();
         }

@@ -170,12 +170,15 @@ public class nPriorityServo extends PriorityDevice {
             first = false;
         }
 
-        double error = targetAngle - currentAngle;
+        // The servo heads for what was last sent, not a target still waiting in the queue: a deferred
+        // write must not let inPosition() (the blocker gates SHOOT on it) or the turret estimate run ahead.
+        double goal = Double.isNaN(lastWrittenAngle) ? targetAngle : lastWrittenAngle;
+        double error = goal - currentAngle;
         double deltaAngle = dt * type.speed * Math.signum(error) * power;
         currentAngle += deltaAngle;
 
         if (Math.abs(error) < Math.abs(deltaAngle)) {
-            currentAngle = targetAngle;
+            currentAngle = goal;
         }
     }
 

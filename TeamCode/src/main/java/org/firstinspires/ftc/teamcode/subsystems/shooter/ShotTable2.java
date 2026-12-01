@@ -26,11 +26,36 @@ public class ShotTable2 {
 
     }
 
+    /** Adds a distance row: its wheel target, then (wheel speed, launch angle rad) pairs. */
+    public ShotTable2 put(double distance, double flywheelTarget, double... wheelAndAngle) {
+        ShotPoint p = new ShotPoint(flywheelTarget);
+        for (int i = 0; i + 1 < wheelAndAngle.length; i += 2) p.addValue(wheelAndAngle[i], wheelAndAngle[i + 1]);
+        table.put(distance, p);
+        return this;
+    }
+
+    public ShotTable2 clear() {
+        table.clear();
+        return this;
+    }
+
     public double getFlywheelForDistance(double distance) {
         return tableLerp(table, distance, (ShotPoint shotPoint) -> {
             if (shotPoint == null) return 0.0;
             return shotPoint.flywheelTargetVel;
         });
+    }
+
+    /** {slowest, fastest} wheel speed measured around this distance: angles outside it are clamped, not real. */
+    public double[] getFlywheelRange(double distance) {
+        return new double[]{
+                tableLerp(table, distance, p -> p == null || p.launchTable.isEmpty() ? 0.0 : p.launchTable.firstKey()),
+                tableLerp(table, distance, p -> p == null || p.launchTable.isEmpty() ? 0.0 : p.launchTable.lastKey())};
+    }
+
+    /** The distance inside the measured rows nearest this one (the table clamps outside them). */
+    public double clampDistance(double distance) {
+        return table.isEmpty() ? distance : Math.max(table.firstKey(), Math.min(table.lastKey(), distance));
     }
 
     public double getLaunchAngleForDistanceAndFlywheel(double distance, double flywheelVel) {

@@ -23,6 +23,7 @@ public class IntakeTester extends LinearOpMode {
         robot.setStopChecker(this::isStopRequested);
         //robot.shooter.setManual(true);
         Intake intake = robot.intake;
+        intake.readEntranceSensors = true;
 
         telemetry.addLine("Intake Tester: set values in Dashboard > IntakeTester");
         telemetry.addLine("Raw hardware control, no intake logic. Ball counting still runs.");

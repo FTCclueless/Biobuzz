@@ -103,7 +103,7 @@ public class Teleop extends LinearOpMode {
             // Auto-corner reset: gp2 d-pad left = this alliance's corner-auto start pose, heading included.
             // Place the robot exactly as for that auto (by the loading zone, right side on the alliance wall).
             if (left2.isClicked(gamepad2.dpad_left)) {
-                robot.drivetrain.setPoseEstimate(SimpleAuto.startPose(isRed, true));
+                robot.drivetrain.setPoseEstimate(isRed ? RedCornerPark.startPose() : BlueCornerPark.startPose());
                 gamepad2.rumble(200);
                 lastPoseReset = "auto corner";
                 poseResets++;
