@@ -20,9 +20,9 @@ public class Turret {
     public static String ENCODER_NAME = "turret_encoder";
 
     // Servo position that points the turret straight ahead.
-    public static double ZERO_POSITION = 0.697;
+    public static double ZERO_POSITION = 0.721;
     /** Servo travel is 0..MAX_POSITION; the aiming window is computed from the same range. */
-    public static double MAX_POSITION = 0.882;
+    public static double MAX_POSITION = 1;
 
     public static double POSITION_PER_RADIAN = SERVO_TYPE.positionPerRadian;
 
@@ -36,7 +36,7 @@ public class Turret {
 
     public static boolean ENCODER_TRIM = false;
 
-    public static double MIN_ANGLE = Math.toRadians(-180);
+    public static double MIN_ANGLE = Math.toRadians(-200);
     public static double MAX_ANGLE = Math.toRadians(90);
     public static double LIMIT_MARGIN = Math.toRadians(5);
 
