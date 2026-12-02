@@ -32,7 +32,7 @@ public class Turret {
 
     public static double ENCODER_TURNS_PER_TURRET_TURN = 1.0;
 
-    public static boolean ENCODER_REVERSED = false;
+    public static boolean ENCODER_REVERSED = true;
 
     public static boolean ENCODER_TRIM = false;
 
@@ -90,7 +90,7 @@ public class Turret {
         double step = 2 * Math.PI / ENCODER_TURNS_PER_TURRET_TURN;
         double raw = turn * step;
         double reference = servoEstimate() - trim;
-        encoderAngle = (raw + Math.round((reference - raw) / step) * step)*-1;
+        encoderAngle = raw + Math.round((reference - raw) / step) * step;
     }
 
     public void update() {
