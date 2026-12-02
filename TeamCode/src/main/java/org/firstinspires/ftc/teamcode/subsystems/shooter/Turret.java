@@ -28,7 +28,7 @@ public class Turret {
 
     public static double ENCODER_MAX_VOLTS = 3.3;
 
-    public static double ENCODER_ZERO_VOLTS = 0.0;
+    public static double ENCODER_ZERO_VOLTS = 2.384;
 
     public static double ENCODER_TURNS_PER_TURRET_TURN = 1.0;
 
@@ -90,7 +90,7 @@ public class Turret {
         double step = 2 * Math.PI / ENCODER_TURNS_PER_TURRET_TURN;
         double raw = turn * step;
         double reference = servoEstimate() - trim;
-        encoderAngle = raw + Math.round((reference - raw) / step) * step;
+        encoderAngle = (raw + Math.round((reference - raw) / step) * step)*-1;
     }
 
     public void update() {
