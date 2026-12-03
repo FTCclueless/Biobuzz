@@ -16,7 +16,10 @@ and recall are about 0.85-0.90 per class.
 5. Camera: lowest resolution and highest FPS mode. The net only sees 320x320, so extra
    pixels just cost resize time. Exposure low enough that balls aren't blurred while driving,
    then raise gain until they're bright.
-6. Save. Open "Cluster Chase Auto" in init and check that "Balls tracked" counts balls on the floor.
+6. Save. In the Driver Station robot configuration, add the Limelight (USB) as a **Limelight3A**
+   named `limelight` (`BallDetection.LIMELIGHT_NAME`).
+7. Run the "Limelight Ball Test" TeleOp: balls show as circles on the Dashboard field view. Calibrate
+   the mount there (`BallDetection.CAM_*`), then try "Ball Chase Test" (A = chase + intake, B = abort).
 
 ## Speed
 

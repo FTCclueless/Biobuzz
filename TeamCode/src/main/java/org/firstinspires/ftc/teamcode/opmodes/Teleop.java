@@ -26,6 +26,7 @@ public class Teleop extends LinearOpMode {
     /** gamepad1 dpad left toggles this fixed shot. Launch angle in degrees, like ShotTable2. */
     public static double PRESET_FLYWHEEL = 400;
     public static double PRESET_LAUNCH_DEG = 50;
+    public static boolean AUTO_INTAKE_SIDE = false;
 
     public void runOpMode() {
         Globals.RUNMODE = RunMode.TELEOP;
@@ -118,6 +119,12 @@ public class Teleop extends LinearOpMode {
                 poseResets++;
             }
             robot.drivetrain.drive(gamepad1);
+            boolean autoIntakeSide = AUTO_INTAKE_SIDE;
+            robot.intake.autoIntakeSide = autoIntakeSide;
+            if (autoIntakeSide && robot.intake.state == Intake.State.INTAKE && intakeReversed) {
+                intakeReversed = false;
+                robot.intake.setRollerDirection(false);
+            }
 
             // INTAKE: same gamepad1 controls as the reference Teleop.
             // LB flips between intake + transfer (full speed) and intake only (slower, no transfer). No off
@@ -132,7 +139,7 @@ public class Teleop extends LinearOpMode {
                 robot.intake.setRollerDirection(intakeReversed);
             }
 
-            if (a1.isClicked(gamepad1.a && !gamepad1.start)) {
+            if (a1.isClicked(gamepad1.a && !gamepad1.start) && !autoIntakeSide) {
                 intakeReversed = robot.intake.state == Intake.State.IDLE || !intakeReversed;
                 robot.intake.transferOnIntake = false;
                 robot.intake.slowIntake = false;
@@ -322,7 +329,8 @@ public class Teleop extends LinearOpMode {
             }
 
             // Each press switches the selected side (gp1 left trigger, gp2 left trigger); holding does not repeat.
-            if (pivotSwapClicked || secondLeftTriggerClicked) {
+            if ((pivotSwapClicked || secondLeftTriggerClicked)
+                    && !(autoIntakeSide && robot.intake.state == Intake.State.INTAKE)) {
                 robot.intake.overridePivotSide = true;
                 robot.intake.pivotSideFront = !robot.intake.pivotSideFront;
             }

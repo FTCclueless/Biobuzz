@@ -37,15 +37,26 @@ public class BallDetection {
     public static int POLL_RATE_HZ = 100;
 
     // Camera mount. MEASURE these; the distance estimate is only as good as height + pitch.
-    public static double CAM_FORWARD = 8.9;      // in, lens forward of robot center
+    public static double CAM_FORWARD = 8.9;      // in, lens forward of robot center (measured)
     public static double CAM_LEFT = 0.0;         // in, lens left of robot center
-    public static double CAM_HEIGHT = 10.0;      // in, lens above the floor
-    public static double CAM_PITCH_DOWN = 20.0;  // deg, tilt toward the floor
+    public static double CAM_HEIGHT = 13.78;      // in, lens above the floor
+    public static double CAM_PITCH_DOWN = 23.0;  // deg, tilt toward the floor
     public static double CAM_YAW = 0.0;          // deg, CCW from robot forward (180 if facing backwards)
 
     public static double POLLEN_RADIUS = 1.4;    // §9.8: 2.8 in diameter
     public static double NECTAR_RADIUS = 1.8;    // §9.8: 3.6 in diameter
     public static double MAX_RANGE = 90.0;       // in. Beyond this the ty->distance math is noise
+
+    // Second depth cue: the box's size (balls have a known diameter). See GroundProjection.fuseSizeRange.
+    public static boolean USE_SIZE_DEPTH = true;
+    /** Image the corners are reported in, and the Limelight 3A's field of view (spec ~54.5 x 42 deg). */
+    public static double LL_IMAGE_W = 640, LL_IMAGE_H = 480, LL_HFOV_DEG = 54.5, LL_VFOV_DEG = 42.0;
+    /** Box width / true ball width (the net's boxes may run big or small). LimelightBallTest shows the fit. */
+    public static double BOX_SCALE = 1.0;
+    /** 1-sigma errors: camera pitch (calibration + flex + ty jitter), and box width in pixels. */
+    public static double PITCH_SIGMA_DEG = 0.75, BOX_SIGMA_PX = 2.0;
+    /** Boxes further from square than this are merged / hidden balls; within EDGE_PX of the border, clipped. */
+    public static double MAX_BOX_ASPECT = 1.3, EDGE_PX = 3;
 
     public static double MIN_CONFIDENCE = 0.45; // RepLiteDet-S0.5's best-F1 threshold
     public static double MAX_STALENESS_MS = 100;
@@ -63,6 +74,8 @@ public class BallDetection {
     public static double DISTANCE_PENALTY = 0.01;
     public static double SWITCH_MARGIN = 0.75;
     public static double APPROACH_STANDOFF = 14.0;
+    /** Chase only on our half, keeping the robot's centre this far (in) off the HIVE frame / the centre line. */
+    public static double HIVE_CLEARANCE = 14.0, CENTER_LINE_CLEARANCE = 9.0;
 
     public static boolean DRAW = true;
 
@@ -102,6 +115,9 @@ public class BallDetection {
         clusterer.switchMargin = SWITCH_MARGIN;
         clusterer.approachStandoff = APPROACH_STANDOFF;
         clusterer.isRed = Globals.isRed;
+        clusterer.hiveClearance = HIVE_CLEARANCE;
+        clusterer.centerLineClearance = CENTER_LINE_CLEARANCE;
+        clusterer.sweepPast = ClusterChaser.SWEEP_PAST;
     }
 
     /** Map a model label to a ball type. Returns null for labels we don't use. */
@@ -148,6 +164,7 @@ public class BallDetection {
                 Vector2 rel = GroundProjection.toRobotFrame(tx, ty, CAM_FORWARD, CAM_LEFT, CAM_HEIGHT,
                         CAM_PITCH_DOWN, CAM_YAW, radius, MAX_RANGE);
                 if (rel == null) continue;
+                if (USE_SIZE_DEPTH) rel = fuseSize(rel, d.getTargetCorners(), radius);
                 frame.add(new BallClusterer.Ball(
                         GroundProjection.robotToField(rel, pose.x, pose.y, pose.heading), type));
             }
@@ -158,6 +175,34 @@ public class BallDetection {
 
         target = clusterer.target(tracker.confirmed(), ROBOT_POSITION.toVec2());
         telemetry(fresh);
+    }
+
+    /** The ground-plane point blended with the box-size range (unchanged if the box can't be trusted). */
+    public static Vector2 fuseSize(Vector2 ground, List<List<Double>> corners, double radius) {
+        double a = angularDiameter(corners);
+        double sizeRange = GroundProjection.rangeFromSize(a, CAM_HEIGHT, radius);
+        double fx = LL_IMAGE_W / 2 / Math.tan(Math.toRadians(LL_HFOV_DEG) / 2);
+        return GroundProjection.fuseSizeRange(ground, CAM_FORWARD, CAM_LEFT, CAM_HEIGHT, radius, sizeRange,
+                Math.toRadians(PITCH_SIGMA_DEG), BOX_SIGMA_PX / fx);
+    }
+
+    /** The ball's angular diameter (rad) from its box corners (pixels), or NaN if the box is clipped or not square. */
+    public static double angularDiameter(List<List<Double>> corners) {
+        if (corners == null || corners.size() < 2) return Double.NaN;
+        double x0 = Double.MAX_VALUE, x1 = -Double.MAX_VALUE, y0 = Double.MAX_VALUE, y1 = -Double.MAX_VALUE;
+        for (List<Double> c : corners) {
+            if (c == null || c.size() < 2) return Double.NaN;
+            x0 = Math.min(x0, c.get(0)); x1 = Math.max(x1, c.get(0));
+            y0 = Math.min(y0, c.get(1)); y1 = Math.max(y1, c.get(1));
+        }
+        double w = x1 - x0, h = y1 - y0;
+        if (w <= 0 || h <= 0 || w / h > MAX_BOX_ASPECT || h / w > MAX_BOX_ASPECT) return Double.NaN;
+        if (x0 < EDGE_PX || y0 < EDGE_PX || x1 > LL_IMAGE_W - EDGE_PX || y1 > LL_IMAGE_H - EDGE_PX) return Double.NaN;
+        double cx = LL_IMAGE_W / 2, cy = LL_IMAGE_H / 2;
+        double fx = cx / Math.tan(Math.toRadians(LL_HFOV_DEG) / 2), fy = cy / Math.tan(Math.toRadians(LL_VFOV_DEG) / 2);
+        double ax = Math.atan((x1 - cx) / fx) - Math.atan((x0 - cx) / fx);
+        double ay = Math.atan((y1 - cy) / fy) - Math.atan((y0 - cy) / fy);
+        return (ax + ay) / 2 / BOX_SCALE;
     }
 
     private void telemetry(boolean fresh) {

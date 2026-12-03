@@ -16,7 +16,8 @@ import java.util.Locale;
  * Check range against a tape measure: if it's off by a constant factor, the lens intrinsics
  * (ArducamAprilTags.FX/FY/CX/CY) or TAG_SIZE_IN are wrong.
  */
-@TeleOp(name = "Arducam AprilTag Test", group = "test")
+// Arducam off for now: uncomment to list it on the Driver Station again.
+// @TeleOp(name = "Arducam AprilTag Test", group = "test")
 public class ArducamAprilTagTest extends LinearOpMode {
     @Override
     public void runOpMode() {

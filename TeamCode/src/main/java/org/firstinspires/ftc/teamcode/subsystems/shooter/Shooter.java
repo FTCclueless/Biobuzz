@@ -41,8 +41,8 @@ public class Shooter {
     public boolean turretKilled = false;
 
     public double targetHoodAngle = 0.0;
-    public static double hoodSweep = Math.toRadians(26.43);
-    public static double hoodGearRatio = 192.0 / 35.0;
+    public static double hoodSweep = Math.toRadians(0);
+    public static double hoodGearRatio = 1;
     /** Hood servo travel (rad); with hoodSweep and the ratio it sets the launch angles the hood can reach. */
     public static double HOOD_MAX = 1.6;
 
@@ -50,7 +50,7 @@ public class Shooter {
     private boolean pulseBlockerClosed;
     private long blockerPulseUntilNanos;
 
-    public static double latchBlockPos = 0.43, latchOpenPos = 0.121;
+    public static double latchBlockPos = 0.164, latchOpenPos = 0.604;
 
     public Vector3 ballTarget;
     public Vector3 targetOverride = null;
@@ -98,7 +98,7 @@ public class Shooter {
         hood = new nPriorityServo(
             new Servo[]{robot.hardwareMap.get(Servo.class, "hood")},
             "hood", nPriorityServo.ServoType.AXON_MINI,
-            0.03, 0.33, 0.03,
+            0, 1, 0.22,
             new boolean[] {false},
             6, 7
         );
@@ -106,7 +106,7 @@ public class Shooter {
         flywheelBlocker = new nPriorityServo(
             new Servo[]{robot.hardwareMap.get(Servo.class, "flywheelBlocker")},
             "flywheelBlocker", nPriorityServo.ServoType.AXON_MINI,
-            0, 0.7, latchBlockPos,
+                0, 1, latchBlockPos,
             new boolean[] {true},
             2, 2
         );

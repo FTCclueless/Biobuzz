@@ -59,6 +59,8 @@ public class Intake {
 
     public static double backPivotUpPos = 0.7;
     public static double backPivotDownPos = 0.2;
+    /** Robot-relative speed in inches per second below which the intake keeps its last side. */
+    public static double AUTO_INTAKE_SIDE_MIN_SPEED = 2.0;
     /** While shooting (FEED), the lowered pivot goes this much further down than its intake down position. */
     public static double shootPivotExtraDown = 0.05;
 
@@ -101,6 +103,8 @@ public class Intake {
     public State state = State.IDLE;
     public boolean overridePivotSide = true;
     public boolean pivotSideFront = true;
+    public boolean autoIntakeSide = false;
+    private boolean autoPivotFront = true;
     private boolean reversed = false;
     /** Teleop sets this each loop while the nudge button is held; only acts when the transfer would otherwise be off. */
     public boolean nudgeTransfer = false;
@@ -226,15 +230,22 @@ public class Intake {
 
     private boolean pivotSide()
     {
-        return overridePivotSide ? pivotSideFront : false; // once custom pathing impl automatic pivot side
+        return overridePivotSide && pivotSideFront;
     }
 
     public void pivotDown(boolean down)
     {
-        // Idle raises both sides. Reversing an active intake lowers both.
-        boolean bothDown = down && (reversed || state == State.EJECT);
-        boolean frontDown = down && (bothDown || pivotSide());
-        boolean backDown = down && (bothDown || !pivotSide());
+        boolean selectByMotion = down && autoIntakeSide && state == State.INTAKE;
+        if (selectByMotion) {
+            double forwardSpeed = Globals.ROBOT_VELOCITY.x;
+            if (Math.abs(forwardSpeed) > AUTO_INTAKE_SIDE_MIN_SPEED) {
+                autoPivotFront = forwardSpeed > 0;
+            }
+        }
+        boolean frontSelected = selectByMotion ? autoPivotFront : pivotSide();
+        boolean bothDown = !selectByMotion && (reversed || state == State.EJECT);
+        boolean frontDown = down && (bothDown || frontSelected);
+        boolean backDown = down && (bothDown || !frontSelected);
         // Down is the lower servo value on both pivots, so "further down" subtracts.
         double extra = state == State.FEED ? shootPivotExtraDown : 0;
         frontPivot.setTargetPos(frontDown ? Math.max(0, intakePivotDownPosition - extra) : intakePivotUpPosition);

@@ -70,13 +70,14 @@ public class Robot {
             balls = new BallDetection(hardwareMap);
             balls.start();
         }
-        if (useVision) {
-            try {
-                hive = new HiveTracker(new ArducamAprilTags(hardwareMap), Globals.isRed);
-            } catch (RuntimeException e) { // no webcam in the config: aim at the nearest cell as before
-                RobotLog.ww("Robot", "No AprilTag camera, hive tracking off: %s", e);
-            }
-        }
+        // Arducam off for now: hive stays null, so autos aim at the planned cell and teleop at the nearest one.
+        // if (useVision) {
+        //     try {
+        //         hive = new HiveTracker(new ArducamAprilTags(hardwareMap), Globals.isRed);
+        //     } catch (RuntimeException e) { // no webcam in the config: aim at the nearest cell as before
+        //         RobotLog.ww("Robot", "No AprilTag camera, hive tracking off: %s", e);
+        //     }
+        // }
     }
 
     public void update() {

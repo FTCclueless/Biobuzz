@@ -69,11 +69,20 @@ public class BallClusterer {
     public double fieldHalfWidth = 72.0;
     public double wallMargin = 1.5;        // ignore "balls" closer than this to/behind the wall
     public boolean isRed = true;
+    /** HIVE frame footprint, both hives (Manual 9.6.1: 38.95 deep along x, 49.46 wide along y). */
+    public double hiveHalfX = 38.95 / 2, hiveHalfY = 49.46 / 2;
+    /** in kept between the robot's centre and the frame: half-diagonal (~12) + 2. */
+    public double hiveClearance = 14.0;
+    /** in the robot's centre stays on our side of the centre line (y = 0): half the robot's length. */
+    public double centerLineClearance = 9.0;
+    /** ClusterChaser.SWEEP_PAST: the sweep ends this far beyond the cluster's edge. */
+    public double sweepPast = 6.0;
 
     private Vector2 lastCentroid = null;
 
     public boolean allowed(Ball b) {
         if (Math.abs(b.pos.x) > fieldHalfWidth - wallMargin || Math.abs(b.pos.y) > fieldHalfWidth - wallMargin) return false;
+        if (isRed ? b.pos.y > 0 : b.pos.y < 0) return false; // their half
         switch (b.type) {
             case POLLEN: return true;
             case RED_NECTAR: return collectNectar && isRed;
@@ -132,8 +141,36 @@ public class BallClusterer {
             c.score = w - distancePenalty * Vector2.distance(from, c.centroid);
         }
 
+        clusters.removeIf(c -> !reachable(c, from));
         clusters.sort((a, b) -> Double.compare(b.score, a.score));
         return clusters;
+    }
+
+    /**
+     * The chase is a straight line from `from` through the cluster to sweepPast beyond it (ClusterChaser).
+     * Reachable = that line keeps the robot's centre hiveClearance off the HIVE frame and its end on our half.
+     * shortcut: no detour around the hive, so a cluster on the far side of it waits until we've driven round.
+     */
+    public boolean reachable(Cluster c, Vector2 from) {
+        Vector2 d = c.centroid.minus(from);
+        double m = d.mag();
+        Vector2 dir = m > 1e-6 ? d.div(m) : new Vector2(isRed ? -1 : 1, 0);
+        Vector2 end = c.centroid.plus(dir.times(c.radius + sweepPast));
+        if ((isRed ? -end.y : end.y) < centerLineClearance) return false;
+        return !segmentHitsBox(from, end, hiveHalfX + hiveClearance, hiveHalfY + hiveClearance);
+    }
+
+    /** Does segment a-b pass through the box |x| < hx, |y| < hy? (Liang-Barsky clip.) */
+    static boolean segmentHitsBox(Vector2 a, Vector2 b, double hx, double hy) {
+        double dx = b.x - a.x, dy = b.y - a.y, t0 = 0, t1 = 1;
+        double[] p = {-dx, dx, -dy, dy}, q = {a.x + hx, hx - a.x, a.y + hy, hy - a.y};
+        for (int i = 0; i < 4; i++) {
+            if (Math.abs(p[i]) < 1e-12) { if (q[i] <= 0) return false; continue; }
+            double t = q[i] / p[i];
+            if (p[i] < 0) t0 = Math.max(t0, t); else t1 = Math.min(t1, t);
+            if (t0 >= t1) return false;
+        }
+        return true;
     }
 
     /** Best cluster with hysteresis against the previous pick, or null if nothing allowed is visible. */
