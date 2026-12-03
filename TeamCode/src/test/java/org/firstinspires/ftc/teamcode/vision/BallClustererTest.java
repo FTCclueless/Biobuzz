@@ -23,24 +23,27 @@ public class BallClustererTest {
                 red ? BallClusterer.Type.RED_NECTAR : BallClusterer.Type.BLUE_NECTAR);
     }
 
+    // Scenes sit on red's half below the HIVE: the clusterer only chases there (see the last three tests).
+    private static final Vector2 ROBOT = new Vector2(-60, -55);
+
     @Test
     public void picksBiggestClusterOverCloserSmallOne() {
         BallClusterer c = new BallClusterer();
         List<BallClusterer.Ball> balls = Arrays.asList(
-                pollen(10, 0),                                     // 1 ball, close
-                pollen(40, 20), pollen(43, 21), pollen(41, 24));   // 3 balls, far
-        BallClusterer.Cluster best = c.best(balls, new Vector2(0, 0));
+                pollen(-50, -55),                                         // 1 ball, close
+                pollen(-20, -60), pollen(-17, -59), pollen(-19, -56));   // 3 balls, far
+        BallClusterer.Cluster best = c.best(balls, ROBOT);
         assertNotNull(best);
         assertEquals(3, best.balls.size());
-        assertEquals(41.33, best.centroid.x, 0.01);
+        assertEquals(-18.67, best.centroid.x, 0.01);
     }
 
     @Test
     public void chainsTouchingBallsIntoOneCluster() {
         BallClusterer c = new BallClusterer();
         List<BallClusterer.Ball> line = new ArrayList<>();
-        for (int i = 0; i < 5; i++) line.add(pollen(20 + i * 5, 0)); // 5 in apart, linkDist 7
-        List<BallClusterer.Cluster> clusters = c.cluster(line, new Vector2(0, 0));
+        for (int i = 0; i < 5; i++) line.add(pollen(-40 + i * 5, -55)); // 5 in apart, linkDist 7
+        List<BallClusterer.Cluster> clusters = c.cluster(line, ROBOT);
         assertEquals(1, clusters.size());
         assertEquals(5, clusters.get(0).balls.size());
     }
@@ -50,10 +53,10 @@ public class BallClustererTest {
         BallClusterer c = new BallClusterer();
         c.isRed = true;
         List<BallClusterer.Ball> balls = Arrays.asList(
-                nectar(30, 0, false), nectar(32, 0, false), nectar(34, 0, false), // opponent
-                pollen(0, 75),                                                    // outside the wall
-                nectar(-20, 0, true));                                            // ours
-        BallClusterer.Cluster best = c.best(balls, new Vector2(0, 0));
+                nectar(-30, -55, false), nectar(-28, -55, false), nectar(-26, -55, false), // opponent
+                pollen(0, -75),                                                         // outside the wall
+                nectar(-45, -50, true));                                                // ours
+        BallClusterer.Cluster best = c.best(balls, ROBOT);
         assertNotNull(best);
         assertEquals(1, best.balls.size());
         assertEquals(BallClusterer.Type.RED_NECTAR, best.balls.get(0).type);
@@ -62,33 +65,59 @@ public class BallClustererTest {
     @Test
     public void hysteresisKeepsCurrentTargetOnNearTie() {
         BallClusterer c = new BallClusterer();
-        List<BallClusterer.Ball> a = Arrays.asList(pollen(30, 30), pollen(33, 30));
+        List<BallClusterer.Ball> a = Arrays.asList(pollen(-30, -45), pollen(-27, -45));
         List<BallClusterer.Ball> both = new ArrayList<>(a);
-        both.addAll(Arrays.asList(pollen(30, -30), pollen(33, -30)));
-        BallClusterer.Cluster first = c.best(a, new Vector2(0, 0));
+        both.addAll(Arrays.asList(pollen(-30, -65), pollen(-27, -65)));
+        BallClusterer.Cluster first = c.best(a, ROBOT);
         // Second pile is identical (and robot drifted slightly toward it): don't switch.
-        BallClusterer.Cluster second = c.best(both, new Vector2(0, -1));
+        BallClusterer.Cluster second = c.best(both, new Vector2(-60, -56));
         assertEquals(first.centroid.y, second.centroid.y, 1e-9);
         // A clearly bigger pile does win.
-        both.add(pollen(31, -27));
-        both.add(pollen(31, -33));
-        BallClusterer.Cluster third = c.best(both, new Vector2(0, -1));
-        assertTrue(third.centroid.y < 0);
+        both.add(pollen(-29, -62));
+        both.add(pollen(-29, -68));
+        BallClusterer.Cluster third = c.best(both, new Vector2(-60, -56));
+        assertTrue(third.centroid.y < -55);
     }
 
     @Test
     public void approachPoseIsShortOfCentroidFacingIt() {
         BallClusterer c = new BallClusterer();
         c.approachStandoff = 10;
-        BallClusterer.Target t = c.target(Arrays.asList(pollen(50, 0), pollen(52, 0)), new Vector2(0, 0));
-        assertEquals(41, t.approach.x, 1e-9);
-        assertEquals(0, t.approach.y, 1e-9);
+        BallClusterer.Target t = c.target(Arrays.asList(pollen(-10, -55), pollen(-8, -55)), ROBOT);
+        assertEquals(-19, t.approach.x, 1e-9);
+        assertEquals(-55, t.approach.y, 1e-9);
         assertEquals(0, t.heading, 1e-9);
     }
 
     @Test
     public void emptyGivesNull() {
-        assertNull(new BallClusterer().target(new ArrayList<>(), new Vector2(0, 0)));
+        assertNull(new BallClusterer().target(new ArrayList<>(), ROBOT));
+    }
+
+    @Test
+    public void ignoresBallsOnTheirHalf() {
+        BallClusterer c = new BallClusterer();
+        c.isRed = true;
+        assertNull(c.best(Arrays.asList(pollen(50, 20), pollen(52, 20), pollen(51, 23)), new Vector2(50, -50)));
+        c.isRed = false; // the same pile is blue's to take
+        assertNotNull(c.best(Arrays.asList(pollen(50, 20), pollen(52, 20), pollen(51, 23)), new Vector2(50, 50)));
+    }
+
+    @Test
+    public void wontDriveThroughTheHiveButWillGoRoundTheSide() {
+        BallClusterer c = new BallClusterer();
+        List<BallClusterer.Ball> pile = Arrays.asList(pollen(45, -20), pollen(47, -20));
+        assertNull("straight line from the far corner cuts the frame", c.best(pile, new Vector2(-50, -50)));
+        c.reset();
+        assertNotNull("straight up the audience side is clear", c.best(pile, new Vector2(50, -55)));
+    }
+
+    @Test
+    public void sweepStopsShortOfTheCentreLine() {
+        BallClusterer c = new BallClusterer();
+        assertNull("sweeping a ball at y = -5 carries the robot over y = 0",
+                c.best(Arrays.asList(pollen(50, -5)), new Vector2(50, -50)));
+        assertNotNull(c.best(Arrays.asList(pollen(50, -20)), new Vector2(50, -50)));
     }
 
     @Test
