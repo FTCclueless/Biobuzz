@@ -9,6 +9,7 @@ import org.firstinspires.ftc.teamcode.Robot;
 import org.firstinspires.ftc.teamcode.field.BiobuzzField;
 import org.firstinspires.ftc.teamcode.subsystems.shooter.Shooter;
 import org.firstinspires.ftc.teamcode.utils.Globals;
+import org.firstinspires.ftc.teamcode.utils.PedroCoords;
 import org.firstinspires.ftc.teamcode.utils.Pose2d;
 import org.firstinspires.ftc.teamcode.utils.RunMode;
 
@@ -32,9 +33,9 @@ public abstract class PedroAutoBase extends LinearOpMode {
 
     protected abstract void route();
 
-    protected Pose p(double x, double y, double headingDeg) {
-        double h = Math.toRadians(headingDeg);
-        return red ? new Pose(x, y, h) : new Pose(-x, -y, h + Math.PI);
+    protected Pose p(double pedroX, double pedroY, double pedroHeadingDeg) {
+        Pose field = PedroCoords.toField(pedroX, pedroY, pedroHeadingDeg);
+        return red ? field : PedroCoords.mirror(field);
     }
 
     @Override

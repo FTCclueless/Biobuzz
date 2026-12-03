@@ -14,35 +14,35 @@ public abstract class ThreeTip extends PedroAutoBase {
 
     @Override
     protected Pose start() {
-        return p(63.50, -19.00, -180);
+        return p(53, 8.5, 90);
     }
 
     @Override
     protected void route() {
         Pose startFirstIntake = start();
-        Pose firstintake = p(63.50, -65.50, 0);
-        Pose firstintakeControl1 = p(48.55, -68.36, 90);
-        Pose second = p(-48.00, -25.25, -180);
-        Pose secondControl1 = p(51.04, -44.04, 90);
-        Pose secondControl2 = p(-42.10, -47.54, 90);
-        Pose secondSegment1Heading = p(-48.00, -25.25, 0);
-        Pose secondSegment3Heading = p(-48.00, -25.25, -180);
-        Pose firstintakeflower = p(-56.00, -25.25, -180);
-        Pose shootfirstflower = p(-48.00, -25.25, -180);
-        Pose intakepartner = p(-63.00, -46.00, -90);
-        Pose intakepartnerSegment1Start = p(-63.00, -46.00, -180);
-        Pose intakepartnerSegment1End = p(-63.00, -46.00, -90);
-        Pose intakepartnerSegment2Heading = p(-63.00, -46.00, -90);
-        Pose shootpartner = p(54.00, -30.00, 24.56);
-        Pose shootpartnerControl1 = p(-47.33, -14.19, 90);
-        Pose shootpartnerControl2 = p(-24.14, -65.71, 90);
-        Pose shootpartnerSegment1Heading = p(54.00, -30.00, -90);
-        Pose flowerintakeflowertwo = p(25.22, -58.00, -90);
-        Pose flowerintakeflowertwoControl1 = p(23.26, -34.14, 90);
-        Pose shootsecondflower = p(54.00, -30.00, -147.70);
-        Pose shootsecondflowerControl1 = p(25.04, -43.16, 90);
-        Pose shootsecondflowerControl2 = p(47.28, -34.25, 90);
-        Pose point9 = p(-18.00, -60.00, -157.38);
+        Pose firstintake = p(6.5, 8.5, 270);
+        Pose firstintakeControl1 = p(3.645, 23.4472, 0);
+        Pose second = p(46.75, 120, 90);
+        Pose secondControl1 = p(27.9611, 20.9631, 0);
+        Pose secondControl2 = p(24.4649, 114.1009, 0);
+        Pose secondSegment1Heading = p(46.75, 120, 270);
+        Pose secondSegment3Heading = p(46.75, 120, 90);
+        Pose firstintakeflower = p(46.75, 128, 90);
+        Pose shootfirstflower = p(46.75, 120, 90);
+        Pose intakepartner = p(26, 135, 180);
+        Pose intakepartnerSegment1Start = p(26, 135, 90);
+        Pose intakepartnerSegment1End = p(26, 135, 180);
+        Pose intakepartnerSegment2Heading = p(26, 135, 180);
+        Pose shootpartner = p(42, 18, -65.4369);
+        Pose shootpartnerControl1 = p(57.8078, 119.3271, 0);
+        Pose shootpartnerControl2 = p(6.2866, 96.1377, 0);
+        Pose shootpartnerSegment1Heading = p(42, 18, 180);
+        Pose flowerintakeflowertwo = p(14, 46.7793, 180);
+        Pose flowerintakeflowertwoControl1 = p(37.8641, 48.7395, 0);
+        Pose shootsecondflower = p(42, 18, 122.2989);
+        Pose shootsecondflowerControl1 = p(28.845, 46.9573, 0);
+        Pose shootsecondflowerControl2 = p(37.7541, 24.7166, 0);
+        Pose point9 = p(12, 90, 112.6199);
 
         follow(curve(startFirstIntake, firstintakeControl1, firstintake).constant(firstintake));
         follow(curve(firstintake, secondControl1, secondControl2, second).heading(Interpolator.piecewise()

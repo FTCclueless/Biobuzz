@@ -15,28 +15,28 @@ public abstract class MainAuto extends PedroAutoBase {
 
     @Override
     protected Pose start() {
-        return p(65.01, -18.28, -90);
+        return p(53.7208, 6.987, 180);
     }
 
     @Override
     protected void route() {
         Pose start = start();
-        Pose path1 = p(65.14, -62.23, -90);
-        Pose point2 = p(-48.00, -28.00, -180);
-        Pose point2Control1 = p(-47.49, -47.27, 90);
-        Pose point3 = p(-57.50, -28.00, -180);
-        Pose point4 = p(-46.00, -25.00, -165.96);
-        Pose point5Start = p(-46.00, -25.00, -180);
-        Pose point5 = p(-53.00, -64.00, 0);
-        Pose point6 = p(-24.25, -64.00, 0.01);
-        Pose point7 = p(-46.00, -25.00, 0);
-        Pose point8Start = p(-46.00, -25.00, 0);
-        Pose point8 = p(25.00, -52.00, -90);
-        Pose point8Control1 = p(-39.19, -45.77, 90);
-        Pose point9 = p(25.00, -58.50, -90);
-        Pose point10 = p(53.88, -18.42, -127.54);
-        Pose point11 = p(-25.00, -62.81, 178.17);
-        Pose point11Control1 = p(34.03, -64.70, 90);
+        Pose path1 = p(9.7727, 6.8604, 180);
+        Pose point2 = p(44, 120, 90);
+        Pose point2Control1 = p(24.7316, 119.4939, 0);
+        Pose point3 = p(44, 129.5, 90);
+        Pose point4 = p(47, 118, 104.0362);
+        Pose point5Start = p(47, 118, 90);
+        Pose point5 = p(8, 125, 270);
+        Pose point6 = p(8, 96.2532, -89.9939);
+        Pose point7 = p(47, 118, 270);
+        Pose point8Start = p(47, 118, 270);
+        Pose point8 = p(20, 47, 180);
+        Pose point8Control1 = p(26.2327, 111.1937, 0);
+        Pose point9 = p(13.5, 47, 180);
+        Pose point10 = p(53.5832, 18.1231, 142.4633);
+        Pose point11 = p(9.1919, 97, 88.1687);
+        Pose point11Control1 = p(7.3047, 37.9727, 0);
 
         volley();
         follow(line(start, path1).constant(path1).with(Constants.foresightConfig.maxPathSpeed.at(0.35)));
