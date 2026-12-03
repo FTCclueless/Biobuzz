@@ -39,8 +39,8 @@ public class BallDetection {
     // Camera mount. MEASURE these; the distance estimate is only as good as height + pitch.
     public static double CAM_FORWARD = 8.9;      // in, lens forward of robot center
     public static double CAM_LEFT = 0.0;         // in, lens left of robot center
-    public static double CAM_HEIGHT = 10.0;      // in, lens above the floor
-    public static double CAM_PITCH_DOWN = 20.0;  // deg, tilt toward the floor
+    public static double CAM_HEIGHT = 13.78;      // in, lens above the floor
+    public static double CAM_PITCH_DOWN = 23.0;  // deg, tilt toward the floor
     public static double CAM_YAW = 0.0;          // deg, CCW from robot forward (180 if facing backwards)
 
     public static double POLLEN_RADIUS = 1.4;    // §9.8: 2.8 in diameter
