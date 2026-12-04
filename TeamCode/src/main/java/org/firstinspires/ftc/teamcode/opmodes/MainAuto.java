@@ -14,13 +14,13 @@ public abstract class MainAuto extends PedroAutoBase {
     }
 
     @Override
-    protected Pose start() {
+    protected Pose startPose() {
         return p(53.7208, 6.987, 180);
     }
 
     @Override
     protected void route() {
-        Pose start = start();
+        Pose start = startPose();
         Pose path1 = p(9.7727, 6.8604, 180);
         Pose point2 = p(44, 120, 90);
         Pose point2Control1 = p(24.7316, 119.4939, 0);

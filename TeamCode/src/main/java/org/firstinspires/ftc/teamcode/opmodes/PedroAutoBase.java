@@ -13,6 +13,8 @@ import org.firstinspires.ftc.teamcode.utils.PedroCoords;
 import org.firstinspires.ftc.teamcode.utils.Pose2d;
 import org.firstinspires.ftc.teamcode.utils.RunMode;
 
+import java.util.Locale;
+
 @Config
 public abstract class PedroAutoBase extends LinearOpMode {
     public static boolean PATHS_ONLY = false;
@@ -29,7 +31,7 @@ public abstract class PedroAutoBase extends LinearOpMode {
 
     protected abstract String title();
 
-    protected abstract Pose start();
+    protected abstract Pose startPose();
 
     protected abstract void route();
 
@@ -48,7 +50,7 @@ public abstract class PedroAutoBase extends LinearOpMode {
         robot.setStopChecker(this::isStopRequested);
         robot.shooter.setShooterBlocker(true);
 
-        Pose s = start();
+        Pose s = startPose();
         Pose2d startPose = new Pose2d(s.x(), s.y(), s.heading());
         robot.drivetrain.setPoseEstimate(startPose);
         Globals.AUTO_ENDING_POSE = startPose.clone();
@@ -56,7 +58,7 @@ public abstract class PedroAutoBase extends LinearOpMode {
         while (opModeInInit()) {
             robot.update();
             telemetry.addLine(title());
-            telemetry.addData("Place", String.format("centre (%.1f, %.1f), facing %.0f deg",
+            telemetry.addData("Place", String.format(Locale.US, "centre (%.1f, %.1f), facing %.0f deg",
                     s.x(), s.y(), Math.toDegrees(s.heading())));
             telemetry.addData("Paths only", PATHS_ONLY);
             telemetry.addData("Hive up cell", robot.hive == null ? "no AprilTag camera: nearest cell" : robot.hive.describe());

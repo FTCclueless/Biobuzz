@@ -13,13 +13,13 @@ public abstract class ThreeTip extends PedroAutoBase {
     }
 
     @Override
-    protected Pose start() {
+    protected Pose startPose() {
         return p(53, 8.5, 90);
     }
 
     @Override
     protected void route() {
-        Pose startFirstIntake = start();
+        Pose startFirstIntake = startPose();
         Pose firstintake = p(6.5, 8.5, 270);
         Pose firstintakeControl1 = p(3.645, 23.4472, 0);
         Pose second = p(46.75, 120, 90);
