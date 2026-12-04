@@ -1,5 +1,7 @@
 package org.firstinspires.ftc.teamcode.opmodes;
 
+import static com.pedropathing.api.Paths.line;
+
 import com.acmerobotics.dashboard.config.Config;
 import com.pedropathing.math.Pose;
 import com.pedropathing.paths.Path;
@@ -12,6 +14,9 @@ import org.firstinspires.ftc.teamcode.utils.Globals;
 import org.firstinspires.ftc.teamcode.utils.PedroCoords;
 import org.firstinspires.ftc.teamcode.utils.Pose2d;
 import org.firstinspires.ftc.teamcode.utils.RunMode;
+import org.firstinspires.ftc.teamcode.utils.Utils;
+import org.firstinspires.ftc.teamcode.vision.BallDetection;
+import org.firstinspires.ftc.teamcode.vision.ClusterChaser;
 
 import java.util.Locale;
 
@@ -23,9 +28,13 @@ public abstract class PedroAutoBase extends LinearOpMode {
     public static long SHOOT_MS = 1000;
     public static long HIVE_HOLD_LIMIT_MS = 1500;
     public static long FLOWER_PICK_MS = 2500;
+    public static double CHASE_LATEST_S = 16;
+    public static long SPILL_CHASE_MS = 3000;
+    public static int SPILL_MAX_CLUSTERS = 2;
 
     protected Robot robot;
     private boolean red;
+    private long startedAt;
 
     protected abstract boolean red();
 
@@ -35,9 +44,21 @@ public abstract class PedroAutoBase extends LinearOpMode {
 
     protected abstract void route();
 
+    protected boolean vision() {
+        return false;
+    }
+
     protected Pose p(double pedroX, double pedroY, double pedroHeadingDeg) {
         Pose field = PedroCoords.toField(pedroX, pedroY, pedroHeadingDeg);
         return red ? field : PedroCoords.mirror(field);
+    }
+
+    protected Pose facing(double pedroHeadingDeg) {
+        return p(72, 72, pedroHeadingDeg);
+    }
+
+    protected double elapsedS() {
+        return (System.currentTimeMillis() - startedAt) / 1000.0;
     }
 
     @Override
@@ -49,6 +70,14 @@ public abstract class PedroAutoBase extends LinearOpMode {
         robot = new Robot(hardwareMap, true);
         robot.setStopChecker(this::isStopRequested);
         robot.shooter.setShooterBlocker(true);
+        if (vision() && robot.balls == null) {
+            try {
+                robot.balls = new BallDetection(hardwareMap);
+                robot.balls.start();
+            } catch (Exception e) {
+                robot.balls = null;
+            }
+        }
 
         Pose s = startPose();
         Pose2d startPose = new Pose2d(s.x(), s.y(), s.heading());
@@ -61,11 +90,13 @@ public abstract class PedroAutoBase extends LinearOpMode {
             telemetry.addData("Place", String.format(Locale.US, "centre (%.1f, %.1f), facing %.0f deg",
                     s.x(), s.y(), Math.toDegrees(s.heading())));
             telemetry.addData("Paths only", PATHS_ONLY);
+            if (vision()) telemetry.addData("Limelight", robot.balls == null ? "not found: normal route" : "ready");
             telemetry.addData("Hive up cell", robot.hive == null ? "no AprilTag camera: nearest cell" : robot.hive.describe());
             telemetry.addData("Pose reset", robot.drivetrain.getPoseResetStatus());
             telemetry.update();
         }
         if (isStopRequested()) return;
+        startedAt = System.currentTimeMillis();
 
         if (!PATHS_ONLY) {
             robot.shooter.setManual(false);
@@ -88,18 +119,41 @@ public abstract class PedroAutoBase extends LinearOpMode {
     }
 
     protected void follow(Path path, Runnable halfway) {
+        follow(path, 0.5, halfway);
+    }
+
+    protected void follow(Path path, double at, Runnable action) {
         robot.drivetrain.follow(path);
         long giveUpAt = System.currentTimeMillis() + FOLLOW_TIMEOUT_MS;
-        boolean halfwayDone = halfway == null;
+        boolean actionDone = action == null;
         while (opModeIsActive() && robot.drivetrain.isBusy() && System.currentTimeMillis() < giveUpAt) {
             robot.update();
-            if (!halfwayDone && robot.drivetrain.follower.parametricCompletion() >= 0.5) {
-                halfway.run();
-                halfwayDone = true;
+            if (!actionDone && robot.drivetrain.follower.parametricCompletion() >= at) {
+                action.run();
+                actionDone = true;
             }
         }
-        if (!halfwayDone) halfway.run();
+        if (!actionDone) action.run();
         if (robot.drivetrain.isBusy()) robot.drivetrain.stop();
+    }
+
+    protected void driveTo(Pose target) {
+        Pose2d here = Globals.ROBOT_POSITION;
+        double h = here.heading + Utils.headingClip(target.heading() - here.heading);
+        follow(line(new Pose(here.x, here.y, here.heading), new Pose(target.x(), target.y(), h)).linear(here.heading, h));
+    }
+
+    protected boolean chaseSpill(Pose look) {
+        if (PATHS_ONLY || !opModeIsActive() || robot.balls == null || elapsedS() > CHASE_LATEST_S) return false;
+        if (robot.hive != null) {
+            robot.waitWhileWithTimeout(robot.hive::tipping, HIVE_HOLD_LIMIT_MS);
+            if (robot.hive.tipCount() == 0 && robot.hive.seenWithin(1000)) return false;
+        }
+        robot.intake.intake();
+        driveTo(look);
+        new ClusterChaser(robot).run(SPILL_MAX_CLUSTERS, SPILL_CHASE_MS);
+        robot.intake.intake();
+        return true;
     }
 
     protected void pause(long ms) {
