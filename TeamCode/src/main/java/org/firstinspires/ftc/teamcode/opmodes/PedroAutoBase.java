@@ -9,6 +9,7 @@ import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 
 import org.firstinspires.ftc.teamcode.Robot;
 import org.firstinspires.ftc.teamcode.field.BiobuzzField;
+import org.firstinspires.ftc.teamcode.pedroPathing.Constants;
 import org.firstinspires.ftc.teamcode.subsystems.shooter.Shooter;
 import org.firstinspires.ftc.teamcode.utils.Globals;
 import org.firstinspires.ftc.teamcode.utils.PedroCoords;
@@ -31,6 +32,15 @@ public abstract class PedroAutoBase extends LinearOpMode {
     public static double CHASE_LATEST_S = 16;
     public static long SPILL_CHASE_MS = 3000;
     public static int SPILL_MAX_CLUSTERS = 2;
+    /** Garden: how long to sit at the end of the straight push into the balls. */
+    public static long GARDEN_PICK_MS = 1000;
+    /** Max path speed (fraction) for the straight push into the garden / a flower. */
+    public static double PUSH_SPEED = 0.35;
+    /** How square the robot must be at the staging point before pushing in, and how long to try. */
+    public static double SQUARE_TOL_IN = 1.0, SQUARE_TOL_DEG = 2.0;
+    public static long SQUARE_TIMEOUT_MS = 1000;
+    /** Stand still this long before every volley, so each shot starts from rest. */
+    public static long SETTLE_MS = 300;
 
     protected Robot robot;
     private boolean red;
@@ -143,6 +153,26 @@ public abstract class PedroAutoBase extends LinearOpMode {
         follow(line(new Pose(here.x, here.y, here.heading), new Pose(target.x(), target.y(), h)).linear(here.heading, h));
     }
 
+    /**
+     * Intake approach, the same every time: stop at stage and turn square to spot's heading, drive
+     * straight in to spot at that heading (slowly), then wait dwellMs. Stage must be behind spot on
+     * the line along spot's heading.
+     */
+    protected void pushInto(Pose stage, Pose spot, long dwellMs) {
+        Pose2d square = new Pose2d(stage.x(), stage.y(), spot.heading());
+        robot.drivetrain.goToPoint(square);
+        robot.waitWhileWithTimeout(() -> !near(square), SQUARE_TIMEOUT_MS);
+        follow(line(new Pose(stage.x(), stage.y(), spot.heading()), spot).constant(spot.heading())
+                .with(Constants.foresightConfig.maxPathSpeed.at(PUSH_SPEED)));
+        pause(dwellMs);
+    }
+
+    private static boolean near(Pose2d t) {
+        Pose2d h = Globals.ROBOT_POSITION;
+        return Math.hypot(h.x - t.x, h.y - t.y) <= SQUARE_TOL_IN
+                && Math.abs(Utils.headingClip(h.heading - t.heading)) <= Math.toRadians(SQUARE_TOL_DEG);
+    }
+
     protected boolean chaseSpill(Pose look) {
         if (PATHS_ONLY || !opModeIsActive() || robot.balls == null || elapsedS() > CHASE_LATEST_S) return false;
         if (robot.hive != null) {
@@ -162,6 +192,7 @@ public abstract class PedroAutoBase extends LinearOpMode {
 
     protected void volley() {
         if (PATHS_ONLY || !opModeIsActive()) return;
+        pause(SETTLE_MS); // the shooter keeps aiming meanwhile, so this mostly overlaps the READY wait
         robot.waitWhileWithTimeout(() -> robot.shooter.state != Shooter.State.READY, READY_TIMEOUT_MS);
         if (robot.shooter.state == Shooter.State.AIMING) robot.shooter.state = Shooter.State.READY;
         robot.shooter.reqShoot(true);

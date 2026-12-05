@@ -33,6 +33,11 @@ public abstract class MainAuto extends PedroAutoBase {
         Pose nearShot = p(53.58, 18.12, 150);
         Pose parkSpot = p(9.19, 97, 90);
         Pose spillLook = p(28, 112, -40);
+        // Staging points: square to the spot, on the straight line into it (see pushInto).
+        // gardenStage puts the intake (~11.6 in ahead of centre) just past the 23 in garden strip.
+        Pose gardenStage = p(38, 8.22, 180);
+        Pose farFlowerStage = p(44, 120, 90);
+        Pose flowerStage = p(26.52, 47, 180);
         Pose farShotControl1 = p(17.83, 27.7, 0);
         Pose farShotControl2 = p(20.29, 47.27, 0);
         Pose farShotControl3 = p(23.2, 66.12, 0);
@@ -42,7 +47,6 @@ public abstract class MainAuto extends PedroAutoBase {
         Pose flowerControl2 = p(30.96, 111.96, 0);
         Pose flowerControl3 = p(29.18, 91.39, 0);
         Pose flowerControl4 = p(30.71, 63.57, 0);
-        Pose flowerControl5 = p(26.52, 47, 0);
         Pose nearShotControl1 = p(22.52, 47, 0);
         Pose nearShotControl2 = p(29.63, 40.8, 0);
         Pose nearShotControl3 = p(36.06, 32.49, 0);
@@ -60,19 +64,17 @@ public abstract class MainAuto extends PedroAutoBase {
                 .until(0.4, Interpolator.constant(facing(180)))
                 .until(1, Interpolator.linear(facing(180), facing(158)))));
         volley();
-        follow(line(turnShot, garden).heading(Interpolator.piecewise()
+        follow(line(turnShot, gardenStage).heading(Interpolator.piecewise()
                 .until(0.25, Interpolator.linear(facing(158), facing(180)))
-                .until(1, Interpolator.constant(facing(180)))).with(Constants.foresightConfig.maxPathSpeed.at(0.35)));
-        pause(250);
+                .until(1, Interpolator.constant(facing(180)))));
+        pushInto(gardenStage, garden, GARDEN_PICK_MS);
         follow(curve(garden, farShotControl1, farShotControl2, farShotControl3, farShotControl4, farShotControl5, farShot).heading(Interpolator.piecewise()
                 .until(0.3, Interpolator.linear(facing(180), facing(110)))
                 .until(1, Interpolator.constant(facing(110)))));
         flower(true);
         pause(350);
         volley();
-        flower(true);
-        follow(line(farShot, farFlower).linear(facing(110), facing(90)));
-        pause(800);
+        pushInto(farFlowerStage, farFlower, FLOWER_PICK_MS);
         follow(line(farFlower, farShot).linear(facing(90), facing(110)));
         volley();
         flower(false);
@@ -87,12 +89,11 @@ public abstract class MainAuto extends PedroAutoBase {
             follow(line(wallTop, wallBottom).constant(facing(270)).with(Constants.foresightConfig.maxPathSpeed.at(0.25)));
             follow(line(wallBottom, midShot).constant(facing(270)));
         }
-        pause(300);
         volley();
-        follow(curve(midShot, flowerControl1, flowerControl2, flowerControl3, flowerControl4, flowerControl5, flowerSpot).heading(Interpolator.piecewise()
+        follow(curve(midShot, flowerControl1, flowerControl2, flowerControl3, flowerControl4, flowerStage).heading(Interpolator.piecewise()
                 .until(0.3, Interpolator.linear(facing(270), facing(180)))
                 .until(1, Interpolator.constant(facing(180)))), 0.5, () -> flower(true));
-        pause(1000);
+        pushInto(flowerStage, flowerSpot, FLOWER_PICK_MS);
         follow(curve(flowerSpot, nearShotControl1, nearShotControl2, nearShotControl3, nearShotControl4, nearShotControl5, nearShot).heading(Interpolator.piecewise()
                 .until(0.3, Interpolator.linear(facing(180), facing(150)))
                 .until(1, Interpolator.constant(facing(150)))), 0.5, () -> flower(false));
