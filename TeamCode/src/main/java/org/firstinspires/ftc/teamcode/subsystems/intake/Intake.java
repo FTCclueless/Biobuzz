@@ -37,6 +37,9 @@ public class Intake {
         INTAKE,
         FEED,
         EJECT,
+        POLLEN_RETRIEVAL_START,
+        POLLEN_RETRIEVAL,
+        POLLEN_RETRIEVAL_END,
         TEST
     }
 
@@ -122,6 +125,7 @@ public class Intake {
     private Side rejectSide = null;
 
     private boolean flowerDown;
+    private boolean frontDown;
 
     public Intake(Robot robot) {
         this.robot = robot;
@@ -167,7 +171,13 @@ public class Intake {
         }
         boolean intaking = state == State.INTAKE;
         if (!intaking) flowerDown = false;
-        flowerMechanismServo.setTargetPos(flowerDown ? flowerMechDownPosition : flowerMechUpPosition);
+        if(flowerDown)
+        {
+            if(frontPivot.inPosition()) flowerMechanismServo.setTargetPos(flowerMechDownPosition);
+        }
+        else {
+            if(frontPivot.inPosition()) flowerMechanismServo.setTargetPos(flowerMechUpPosition);
+        }
         checkRejects(now, intaking);
 
         int direction = 0;
@@ -179,6 +189,10 @@ public class Intake {
                 break;
             case INTAKE:
                 direction = runIntake();
+                if(flowerDown)
+                {
+                    this.state = State.POLLEN_RETRIEVAL_START;
+                }
                 break;
             case FEED:
                 intakeMotor.setTargetPower(rollerFeedPower);
@@ -191,6 +205,27 @@ public class Intake {
 
                 pivotDown(true);
                 direction = -1;
+                break;
+            case POLLEN_RETRIEVAL_START:
+                pivotSideFront = true;
+                overridePivotSide = true;
+                runIntake();
+                pivotDown(true);
+                if(frontPivot.inPosition() && flowerMechanismServo.inPosition())
+                {
+                    this.state = State.POLLEN_RETRIEVAL;
+                }
+                break;
+            case POLLEN_RETRIEVAL:
+                pivotDown(false);
+                runIntake();
+                if(!flowerDown)
+                {
+                    this.state = State.POLLEN_RETRIEVAL_END;
+                }
+                break;
+            case POLLEN_RETRIEVAL_END:
+                if(frontPivot.inPosition() && flowerMechanismServo.inPosition()) this.state = State.IDLE;
                 break;
             case TEST:
                 lastDirection = (int) Math.signum(intakeMotor.getPower());
@@ -244,7 +279,7 @@ public class Intake {
         }
         boolean frontSelected = selectByMotion ? autoPivotFront : pivotSide();
         boolean bothDown = !selectByMotion && (reversed || state == State.EJECT);
-        boolean frontDown = down && (bothDown || frontSelected);
+        frontDown = down && (bothDown || frontSelected);
         boolean backDown = down && (bothDown || !frontSelected);
         // Down is the lower servo value on both pivots, so "further down" subtracts.
         double extra = state == State.FEED ? shootPivotExtraDown : 0;
@@ -304,6 +339,7 @@ public class Intake {
     public void eject() { state = State.EJECT; }
 
     public void stop() { state = State.IDLE; }
+
 
     public void toggleFlower() {
         if (state == State.INTAKE) flowerDown = !flowerDown;
