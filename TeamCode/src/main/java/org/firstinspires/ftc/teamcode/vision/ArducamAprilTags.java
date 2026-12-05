@@ -50,7 +50,7 @@ public class ArducamAprilTags {
     public static int WIDTH = 640, HEIGHT = 480;
     /** MJPEG gets full frame rate over USB 2 on most Arducams; YUY2 often caps at 5-10 fps at 640x480. */
     public static boolean MJPEG = true;
-    public static boolean STREAM_TO_DASHBOARD = true;
+    public static boolean STREAM_TO_DASHBOARD = false;
 
     public static double TAG_SIZE_IN = 3.25;
 
@@ -59,7 +59,7 @@ public class ArducamAprilTags {
      * calibration for your camera (the SDK logs a warning if it has none, and poses will be off).
      * Calibrate with 3DF Zephyr or calib.io and paste the numbers here for accurate range.
      */
-    public static double FX = -1, FY = -1, CX = -1, CY = -1;
+    public static double FX = 548, FY = 548, CX = 320, CY = 240;
 
     /** Manual exposure. Short = less motion blur = detections while driving. Read when the stream starts. */
     public static boolean MANUAL_EXPOSURE = true;
@@ -71,9 +71,9 @@ public class ArducamAprilTags {
     public static double MIN_DECISION_MARGIN = 30;
 
     // Camera mount relative to robot center (in / deg). The tags face DOWN, so the camera tilts UP.
-    public static double CAM_FORWARD = 0, CAM_LEFT = 0, CAM_HEIGHT = 10;
-    public static double CAM_PITCH_UP = 30;
-    public static double CAM_YAW = 0;
+    public static double CAM_FORWARD = -212.827 / 25.4, CAM_LEFT = 0, CAM_HEIGHT = 324.259 / 25.4;
+    public static double CAM_PITCH_UP = 90 - 41.369;
+    public static double CAM_YAW = 180;
 
     /** One detection, in all three frames. */
     public static class Tag {
