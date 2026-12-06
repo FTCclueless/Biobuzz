@@ -23,7 +23,7 @@ import java.util.Locale;
 
 @Config
 public abstract class PedroAutoBase extends LinearOpMode {
-    public static boolean PATHS_ONLY = false;
+    public static boolean PATHS_ONLY = true;
     public static long FOLLOW_TIMEOUT_MS = 6000;
     public static long READY_TIMEOUT_MS = 1500;
     public static long SHOOT_MS = 1000;
