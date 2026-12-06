@@ -354,6 +354,11 @@ public class Intake {
 
     public boolean isFlowerDown() { return state == State.FLOWER && flowerWanted; }
 
+    public boolean flowerBusy() {
+        return state == State.FLOWER && (flowerCommandedDown != flowerWanted
+                || !flowerMechanismServo.inPosition() || !frontPivot.inPosition());
+    }
+
     /*public int getBallCount() { return counter.count(); }
 
     public void setBallCount(int n) { counter.set(n); carriedCount = counter.count(); }

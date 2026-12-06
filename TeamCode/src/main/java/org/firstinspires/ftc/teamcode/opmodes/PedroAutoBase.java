@@ -23,7 +23,10 @@ import java.util.Locale;
 
 @Config
 public abstract class PedroAutoBase extends LinearOpMode {
-    public static boolean PATHS_ONLY = true;
+    public static boolean PATHS_ONLY = false;
+    public static boolean TURRET_IN_AUTO = false;
+    public static long TURN_TIMEOUT_MS = 1500;
+    public static long FLOWER_MOVE_MS = 2000;
     public static long FOLLOW_TIMEOUT_MS = 6000;
     public static long READY_TIMEOUT_MS = 1500;
     public static long SHOOT_MS = 1000;
@@ -79,6 +82,7 @@ public abstract class PedroAutoBase extends LinearOpMode {
 
         robot = new Robot(hardwareMap, true);
         robot.setStopChecker(this::isStopRequested);
+        robot.shooter.turretKilled = !TURRET_IN_AUTO;
         robot.shooter.setShooterBlocker(true);
         if (vision() && robot.balls == null) {
             try {
@@ -190,8 +194,26 @@ public abstract class PedroAutoBase extends LinearOpMode {
         robot.waitFor(ms);
     }
 
+    protected void turnTo(Pose heading) {
+        turnToRadians(heading.heading());
+    }
+
+    private void turnToRadians(double heading) {
+        Pose2d here = Globals.ROBOT_POSITION;
+        Pose2d target = new Pose2d(here.x, here.y, heading);
+        robot.drivetrain.goToPoint(target);
+        robot.waitWhileWithTimeout(() -> !near(target), TURN_TIMEOUT_MS);
+    }
+
+    private void faceHive() {
+        robot.shooter.updateBallTarget();
+        Pose2d here = Globals.ROBOT_POSITION;
+        turnToRadians(Math.atan2(robot.shooter.ballTarget.getY() - here.y, robot.shooter.ballTarget.getX() - here.x));
+    }
+
     protected void volley() {
         if (PATHS_ONLY || !opModeIsActive()) return;
+        if (robot.shooter.turretKilled) faceHive();
         pause(SETTLE_MS); // the shooter keeps aiming meanwhile, so this mostly overlaps the READY wait
         robot.waitWhileWithTimeout(() -> robot.shooter.state != Shooter.State.READY, READY_TIMEOUT_MS);
         if (robot.shooter.state == Shooter.State.AIMING) robot.shooter.state = Shooter.State.READY;
@@ -213,6 +235,7 @@ public abstract class PedroAutoBase extends LinearOpMode {
     protected void flower(boolean down) {
         if (PATHS_ONLY) return;
         if (down) robot.intake.enterFlower(); else robot.intake.leaveFlower();
+        robot.waitWhileWithTimeout(robot.intake::flowerBusy, FLOWER_MOVE_MS);
     }
 
     protected void intakeOff() {
