@@ -57,7 +57,7 @@ public class Intake {
 
     public static double REJECT_POWER = 1.0;
 
-    public static double intakePivotUpPosition = 0.6;
+    public static double intakePivotUpPosition = 0.57;
     public static double intakePivotDownPosition = 0.4;
 
     public static double backPivotUpPos = 0.7;
@@ -78,8 +78,8 @@ public class Intake {
     /** Transfer power while the driver holds the nudge button: low enough not to jam balls into the closed blocker. */
     public static double transferNudgePower = 0.4;
     // Provisional normalized positions. Tune on the assembled mechanism.
-    public static double flowerMechUpPosition = 0.15;
-    public static double flowerMechDownPosition = 0.945;
+    public static double flowerMechUpPosition = 0.392;
+    public static double flowerMechDownPosition = 0.772;
 
     public static double PRESENT_CM = 4.0;
     public static boolean BEAM_ACTIVE_LOW = true;

@@ -35,11 +35,11 @@ public class Flywheel {
 
     public static long SHOT_LOCKOUT_MS = 150;
 
-    public static double kV = 0.021241;
+    public static double kV = 0.024956;
 
-    public static double kA = 0.003079;
+    public static double kA = 0.010601;
 
-    public static double kS = 1.4615;
+    public static double kS = 2.9693;
 
     // LQR stiffness. Below ~30 the gain stops rising (one-step deadbeat limit) and loop delay makes
     // it overshoot; near top speed there are only ~1.5 V of headroom anyway, so softer costs little.
@@ -70,11 +70,11 @@ public class Flywheel {
     public static final FlywheelFeedforward FF_TABLE = new FlywheelFeedforward();
 
     static {
-        FF_TABLE.put(146.4, 4.527);
-        FF_TABLE.put(233.3, 6.428);
-        FF_TABLE.put(314.3, 8.220);
-        FF_TABLE.put(404.2, 10.026);
-        FF_TABLE.put(484.8, 11.731);
+        FF_TABLE.put(64.3, 4.582);
+        FF_TABLE.put(138.6, 6.504);
+        FF_TABLE.put(219.2, 8.363);
+        FF_TABLE.put(294.2, 10.173);
+        FF_TABLE.put(354.4, 11.946);
     }
 
     public static boolean USE_FF_TABLE = true;
