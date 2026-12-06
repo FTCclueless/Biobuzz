@@ -212,8 +212,7 @@ public abstract class PedroAutoBase extends LinearOpMode {
 
     protected void flower(boolean down) {
         if (PATHS_ONLY) return;
-        robot.intake.intake();
-        if (robot.intake.isFlowerDown() != down) robot.intake.toggleFlower();
+        if (down) robot.intake.enterFlower(); else robot.intake.leaveFlower();
     }
 
     protected void intakeOff() {

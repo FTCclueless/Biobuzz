@@ -37,9 +37,7 @@ public class Intake {
         INTAKE,
         FEED,
         EJECT,
-        POLLEN_RETRIEVAL_START,
-        POLLEN_RETRIEVAL,
-        POLLEN_RETRIEVAL_END,
+        FLOWER,
         TEST
     }
 
@@ -124,7 +122,9 @@ public class Intake {
     private String rejectReason = "";
     private Side rejectSide = null;
 
-    private boolean flowerDown;
+    private boolean flowerWanted;
+    private boolean flowerCommandedDown;
+    private State afterFlower = State.IDLE;
     private boolean frontDown;
 
     public Intake(Robot robot) {
@@ -169,16 +169,7 @@ public class Intake {
             if (readEntranceSensors) es.read();
             //counter.update(s.ordinal(), es.present, lastDirection, now);
         }
-        boolean intaking = state == State.INTAKE;
-        if (!intaking) flowerDown = false;
-        if(flowerDown)
-        {
-            if(frontPivot.inPosition()) flowerMechanismServo.setTargetPos(flowerMechDownPosition);
-        }
-        else {
-            if(frontPivot.inPosition()) flowerMechanismServo.setTargetPos(flowerMechUpPosition);
-        }
-        checkRejects(now, intaking);
+        checkRejects(now, state == State.INTAKE);
 
         int direction = 0;
         switch (state) {
@@ -189,10 +180,6 @@ public class Intake {
                 break;
             case INTAKE:
                 direction = runIntake();
-                if(flowerDown)
-                {
-                    this.state = State.POLLEN_RETRIEVAL_START;
-                }
                 break;
             case FEED:
                 intakeMotor.setTargetPower(rollerFeedPower);
@@ -206,26 +193,23 @@ public class Intake {
                 pivotDown(true);
                 direction = -1;
                 break;
-            case POLLEN_RETRIEVAL_START:
-                pivotSideFront = true;
-                overridePivotSide = true;
-                runIntake();
-                pivotDown(true);
-                if(frontPivot.inPosition() && flowerMechanismServo.inPosition())
-                {
-                    this.state = State.POLLEN_RETRIEVAL;
+            case FLOWER:
+                intakeMotor.setTargetPower(flowerWanted ? rollerIntakePower : 0);
+                transferMotor.setTargetPower(flowerWanted && transferOnIntake ? transferIntakePower : 0);
+                backPivot.setTargetPos(backPivotUpPos);
+                if (flowerCommandedDown != flowerWanted || !flowerMechanismServo.inPosition()) {
+                    frontPivot.setTargetPos(intakePivotDownPosition);
+                    if (frontPivot.inPosition()) {
+                        flowerMechanismServo.setTargetPos(flowerWanted ? flowerMechDownPosition : flowerMechUpPosition);
+                        flowerCommandedDown = flowerWanted;
+                    }
+                } else {
+                    frontPivot.setTargetPos(intakePivotUpPosition);
+                    if (!flowerWanted && frontPivot.inPosition()) {
+                        state = afterFlower;
+                        afterFlower = State.IDLE;
+                    }
                 }
-                break;
-            case POLLEN_RETRIEVAL:
-                pivotDown(false);
-                runIntake();
-                if(!flowerDown)
-                {
-                    this.state = State.POLLEN_RETRIEVAL_END;
-                }
-                break;
-            case POLLEN_RETRIEVAL_END:
-                if(frontPivot.inPosition() && flowerMechanismServo.inPosition()) this.state = State.IDLE;
                 break;
             case TEST:
                 lastDirection = (int) Math.signum(intakeMotor.getPower());
@@ -329,23 +313,46 @@ public class Intake {
         return (Globals.isRed && c == BallColor.BLUE) || (!Globals.isRed && c == BallColor.RED);
     }
 
-    public void intake() {
-        if (state != State.INTAKE) flowerDown = false;
-        state = State.INTAKE;
+    public void intake() { go(State.INTAKE); }
+
+    public void feed() { go(State.FEED); }
+
+    public void eject() { go(State.EJECT); }
+
+    public void stop() { go(State.IDLE); }
+
+    private void go(State next) {
+        if (flowerOut()) {
+            flowerWanted = false;
+            afterFlower = next;
+            state = State.FLOWER;
+        } else {
+            state = next;
+        }
     }
 
-    public void feed() { state = State.FEED; }
+    private boolean flowerOut() {
+        return flowerCommandedDown || (state == State.FLOWER && !flowerMechanismServo.inPosition());
+    }
 
-    public void eject() { state = State.EJECT; }
+    public void enterFlower() {
+        flowerWanted = true;
+        afterFlower = State.IDLE;
+        state = State.FLOWER;
+    }
 
-    public void stop() { state = State.IDLE; }
-
+    public void leaveFlower() {
+        if (state != State.FLOWER && !flowerOut()) return;
+        flowerWanted = false;
+        afterFlower = State.IDLE;
+        state = State.FLOWER;
+    }
 
     public void toggleFlower() {
-        if (state == State.INTAKE) flowerDown = !flowerDown;
+        if (isFlowerDown()) leaveFlower(); else enterFlower();
     }
 
-    public boolean isFlowerDown() { return state == State.INTAKE && flowerDown; }
+    public boolean isFlowerDown() { return state == State.FLOWER && flowerWanted; }
 
     /*public int getBallCount() { return counter.count(); }
 

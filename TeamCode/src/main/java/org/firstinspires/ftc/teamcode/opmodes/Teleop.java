@@ -58,6 +58,7 @@ public class Teleop extends LinearOpMode {
         ButtonToggle back1 = new ButtonToggle();
         ButtonToggle up1 = new ButtonToggle();
         ButtonToggle flowerToggle = new ButtonToggle();
+        ButtonToggle flowerLeave = new ButtonToggle();
 
         ButtonToggle a2 = new ButtonToggle();
         ButtonToggle b2 = new ButtonToggle();
@@ -151,7 +152,11 @@ public class Teleop extends LinearOpMode {
             robot.intake.nudgeTransfer = gamepad1.right_stick_button;
 
             if (flowerToggle.isClicked(gamepad1.dpad_down)) {
-                robot.intake.toggleFlower();
+                robot.intake.enterFlower();
+            }
+
+            if (flowerLeave.isClicked(gamepad1.dpad_up)) {
+                robot.intake.leaveFlower();
             }
 
             // SHOOTER
