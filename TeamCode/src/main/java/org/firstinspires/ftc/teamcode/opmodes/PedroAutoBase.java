@@ -24,7 +24,7 @@ import java.util.Locale;
 @Config
 public abstract class PedroAutoBase extends LinearOpMode {
     public static boolean PATHS_ONLY = false;
-    public static boolean TURRET_IN_AUTO = false;
+    public static boolean TURRET_IN_AUTO = true;
     public static long TURN_TIMEOUT_MS = 1500;
     public static long FLOWER_MOVE_MS = 2000;
     public static long FOLLOW_TIMEOUT_MS = 6000;
