@@ -21,24 +21,50 @@ public class RedNoVision extends PedroAutoBase {
 
     @Override
     protected Pose startPose() {
-        return p(55.93, 14.52, 270);
+        return p(55.625, 14.02, 270);
     }
 
     @Override
     protected void route() {
         Pose start = startPose();
-        Pose garden = p(7.75, 22.21, 270);
-        Pose gardenControl = p(6.52, 46.45, 0);
-        Pose out = p(31.93, 22.31, 180);
-        Pose flower = p(14.52, 46.5, 180);
-        Pose flowerControl = p(28.17, 48.99, 0);
-        Pose top = p(42.86, 115.97, 90);
-        Pose topControl1 = p(32.69, 49.5, 0);
-        Pose topControl2 = p(8.5, 117.8, 0);
+        Pose garden = p(8.22, 14.52, 270);
+        Pose topFlower = p(46.75, 118.75, 90);
+        Pose topFlowerIn = p(46.75, 123.18, 90);
+        Pose leftSide = p(14.52, 70.75, 180);
+        Pose lowMid = p(34.75, 28.75, 90);
+        Pose leftFlower = p(19.125, 46.75, 180);
+        Pose bottom = p(40.75, 16.75, 90);
+        Pose park = p(10.75, 94.75, 90);
 
-        follow(curve(start, gardenControl, garden).constant(facing(270)));
-        follow(line(garden, out).linear(facing(270), facing(180)));
-        follow(curve(out, flowerControl, flower).constant(facing(180)));
-        follow(curve(flower, topControl1, topControl2, top).linear(facing(180), facing(90)));
+        follow(curve(start, p(4.75, 28.75, 0), garden).constant(facing(270)));
+
+        follow(curve(garden, p(28.75, 16.75, 0), p(22.75, 100.75, 0), topFlower)
+                .heading(Interpolator.piecewise()
+                        .until(0.05, Interpolator.constant(facing(270)))
+                        .until(0.2, Interpolator.linear(facing(270), facing(70)))
+                        .until(1, Interpolator.linear(facing(70), facing(90)))));
+
+        follow(line(topFlower, topFlowerIn).constant(facing(90)));
+
+        follow(line(topFlowerIn, topFlower)
+                .heading(Interpolator.piecewise()
+                        .until(0.6, Interpolator.constant(facing(90)))
+                        .until(1, Interpolator.linear(facing(90), facing(220)))));
+
+        follow(curve(topFlower, p(28.75, 100.75, 0), p(34.75, 70.75, 0), leftSide)
+                .heading(Interpolator.piecewise()
+                        .until(0.9, Interpolator.tangent)
+                        .until(1, Interpolator.linear(facing(200), facing(180)))));
+
+        follow(curve(leftSide, p(34.75, 70.75, 0), lowMid).reverseTangent());
+
+        follow(curve(lowMid, p(34.75, 46.75, 0), leftFlower).tangent());
+
+        follow(curve(leftFlower, p(40.75, 46.75, 0), bottom)
+                .heading(Interpolator.piecewise()
+                        .until(0.2, Interpolator.constant(facing(180)))
+                        .until(1, Interpolator.linear(facing(180), facing(90)))));
+
+        follow(line(bottom, park).constant(facing(90)));
     }
 }
