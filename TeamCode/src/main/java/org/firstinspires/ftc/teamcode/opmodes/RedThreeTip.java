@@ -53,7 +53,6 @@ public class RedThreeTip extends PedroAutoBase {
 
         follow(line(flowerIn, flowerOut).constant(facing(90)));
         volley();
-        turnTo(facing(90));
 
         follow(line(flowerOut, partner)
                 .heading(Interpolator.piecewise()
@@ -65,7 +64,6 @@ public class RedThreeTip extends PedroAutoBase {
                         .until(0.15, Interpolator.constant(facing(180)))
                         .until(1, Interpolator.tangent)));
         volley();
-        turnTo(facing(180));
 
         follow(curve(shootSpot, p(37.8641, 48.7395, 0), flowerTwo).constant(facing(180)), 0.7, () -> {
             if (!PATHS_ONLY) robot.intake.enterFlower();
@@ -76,7 +74,6 @@ public class RedThreeTip extends PedroAutoBase {
 
         follow(curve(flowerTwo, p(28.845, 46.9573, 0), p(37.7541, 24.7166, 0), shootSpot).reverseTangent());
         volley();
-        turnTo(facing(112.6));
 
         follow(line(shootSpot, park).tangent());
     }

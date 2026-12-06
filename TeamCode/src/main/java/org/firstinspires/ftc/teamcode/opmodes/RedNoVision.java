@@ -40,7 +40,6 @@ public class RedNoVision extends PedroAutoBase {
 
         follow(line(start, preloadShot).constant(facing(270)));
         volley();
-        turnTo(facing(270));
 
         follow(curve(preloadShot, p(4.75, 28.75, 0), garden).constant(facing(270)));
 
@@ -50,14 +49,12 @@ public class RedNoVision extends PedroAutoBase {
                         .until(0.2, Interpolator.linear(facing(270), facing(70)))
                         .until(1, Interpolator.linear(facing(70), facing(90)))));
         volley();
-        turnTo(facing(90));
 
         flower(true);
         pushInto(topFlower, topFlowerIn, FLOWER_PICK_MS);
         flower(false);
         follow(line(topFlowerIn, topFlower).constant(facing(90)));
         volley();
-        turnTo(facing(225));
 
         follow(curve(topFlower, p(28.75, 100.75, 0), p(34.75, 70.75, 0), leftSide)
                 .heading(Interpolator.piecewise()
@@ -76,7 +73,6 @@ public class RedNoVision extends PedroAutoBase {
                         .until(0.2, Interpolator.constant(facing(180)))
                         .until(1, Interpolator.linear(facing(180), facing(90)))));
         volley();
-        turnTo(facing(90));
 
         follow(line(bottom, park).constant(facing(90)));
     }

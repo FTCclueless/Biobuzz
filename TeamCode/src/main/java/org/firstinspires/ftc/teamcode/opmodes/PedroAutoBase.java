@@ -31,7 +31,7 @@ public abstract class PedroAutoBase extends LinearOpMode {
     public static long READY_TIMEOUT_MS = 1500;
     public static long SHOOT_MS = 1000;
     public static long HIVE_HOLD_LIMIT_MS = 1500;
-    public static long FLOWER_PICK_MS = 1500;
+    public static long FLOWER_PICK_MS = 2500;
     public static double CHASE_LATEST_S = 16;
     public static long SPILL_CHASE_MS = 3000;
     public static int SPILL_MAX_CLUSTERS = 2;
@@ -213,7 +213,6 @@ public abstract class PedroAutoBase extends LinearOpMode {
 
     protected void volley() {
         if (PATHS_ONLY || !opModeIsActive()) return;
-        if (robot.shooter.turretKilled) faceHive();
         pause(SETTLE_MS); // the shooter keeps aiming meanwhile, so this mostly overlaps the READY wait
         robot.waitWhileWithTimeout(() -> robot.shooter.state != Shooter.State.READY, READY_TIMEOUT_MS);
         if (robot.shooter.state == Shooter.State.AIMING) robot.shooter.state = Shooter.State.READY;
