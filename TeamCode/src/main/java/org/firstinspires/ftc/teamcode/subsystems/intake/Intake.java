@@ -136,7 +136,7 @@ public class Intake {
 
         transferMotor = new PriorityMotor(
                 new DcMotorEx[]{robot.hardwareMap.get(DcMotorEx.class, TRANSFER_MOTOR)},
-                "transfer", 2, 4, new double[]{1}, robot.sensors);
+                "transfer", 2, 4, new double[]{-1}, robot.sensors);
 
         flowerMechanismServo = new nPriorityServo(
                 new Servo[]{robot.hardwareMap.get(Servo.class, FLOWER_SERVO)},
