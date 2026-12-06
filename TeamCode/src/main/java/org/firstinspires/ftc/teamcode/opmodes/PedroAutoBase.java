@@ -227,6 +227,7 @@ public abstract class PedroAutoBase extends LinearOpMode {
             last = now;
         }
         robot.shooter.reqStop(true);
+        robot.update();
         robot.shooter.reqAim(true);
         robot.intake.intake();
     }
