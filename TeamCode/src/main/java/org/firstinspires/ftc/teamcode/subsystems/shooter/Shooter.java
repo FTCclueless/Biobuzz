@@ -50,7 +50,7 @@ public class Shooter {
     private boolean pulseBlockerClosed;
     private long blockerPulseUntilNanos;
 
-    public static double latchBlockPos = 0.2, latchOpenPos = 0.7;
+    public static double latchBlockPos = 0.15, latchOpenPos = 0.7;
 
     public Vector3 ballTarget;
     public Vector3 targetOverride = null;
