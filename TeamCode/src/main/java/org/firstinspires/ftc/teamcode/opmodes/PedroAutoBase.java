@@ -31,7 +31,7 @@ public abstract class PedroAutoBase extends LinearOpMode {
     public static long READY_TIMEOUT_MS = 1500;
     public static long SHOOT_MS = 1000;
     public static long HIVE_HOLD_LIMIT_MS = 1500;
-    public static long FLOWER_PICK_MS = 2500;
+    public static long FLOWER_PICK_MS = 1500;
     public static double CHASE_LATEST_S = 16;
     public static long SPILL_CHASE_MS = 3000;
     public static int SPILL_MAX_CLUSTERS = 2;
