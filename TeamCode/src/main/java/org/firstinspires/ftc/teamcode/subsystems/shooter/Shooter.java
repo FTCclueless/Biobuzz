@@ -49,6 +49,9 @@ public class Shooter {
     private boolean blockerClosed = true;
     private boolean pulseBlockerClosed;
     private long blockerPulseUntilNanos;
+    /** The real blocker is slower than its servo model: the transfer only starts once it has been open this long. */
+    public static long BLOCKER_OPEN_MS = 2000;
+    private long blockerOpenedAt = 0; // nanoTime the blocker was last commanded open, 0 = closed
 
     public static double latchBlockPos = 0.2, latchOpenPos = 0.7;
 
@@ -181,7 +184,7 @@ public class Shooter {
 
                 if (shootRequest && !hiveHold() /* && (isRobotInZone(0,0,-72,72,-72,-72) || isRobotInZone(48,0,72,24,72,-24)) */) {
                     setShooterBlocker(false);
-                    if (blockerPulseUntilNanos == 0 && flywheelBlocker.inPosition()) {
+                    if (blockerPulseUntilNanos == 0 && flywheelBlocker.inPosition() && blockerOpenLongEnough()) {
                         state = State.SHOOT;
                         robot.intake.reqShoot(true);
                     }
@@ -189,7 +192,7 @@ public class Shooter {
 
                 if (autoShootIfInZone && !hiveHold() && isRobotInZone() && Math.hypot(ROBOT_GLOBAL_VELOCITY.x, ROBOT_GLOBAL_VELOCITY.y) < SOTMThreshold) {
                     setShooterBlocker(false);
-                    if (blockerPulseUntilNanos == 0 && flywheelBlocker.inPosition()) {
+                    if (blockerPulseUntilNanos == 0 && flywheelBlocker.inPosition() && blockerOpenLongEnough()) {
                         state = State.SHOOT;
                         robot.intake.reqShoot(true);
                     }
@@ -250,6 +253,10 @@ public class Shooter {
         }
 
         updateBlockerPulse();
+        // Once per loop, after the states: READY closes then reopens the blocker within one loop, so only
+        // what's left at the end of the loop is what the servo actually gets.
+        if (blockerClosedNow()) blockerOpenedAt = 0;
+        else if (blockerOpenedAt == 0) blockerOpenedAt = System.nanoTime();
         flywheel.update();
         logShot(); // every state: ShooterTester's calibration session runs in TEST
         if (turretKilled) turret.setTargetAngle(0); // after the states, so nothing re-aims it this loop
@@ -321,6 +328,10 @@ public class Shooter {
 
     private void applyBlockerPosition() {
         flywheelBlocker.setTargetPos(blockerClosedNow() ? latchBlockPos : latchOpenPos);
+    }
+
+    private boolean blockerOpenLongEnough() {
+        return blockerOpenedAt != 0 && System.nanoTime() - blockerOpenedAt >= BLOCKER_OPEN_MS * 1_000_000L;
     }
 
     private boolean blockerClosedNow() { return blockerPulseUntilNanos != 0 ? pulseBlockerClosed : blockerClosed; }

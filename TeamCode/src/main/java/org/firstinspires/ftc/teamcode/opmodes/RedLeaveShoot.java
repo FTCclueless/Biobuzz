@@ -91,12 +91,13 @@ public class RedLeaveShoot extends LinearOpMode {
         // AIMING ignores reqShoot: out of reach of the table speed, fire at the speed it got to.
         if (robot.shooter.state == Shooter.State.AIMING) robot.shooter.state = Shooter.State.READY;
         robot.shooter.reqShoot(true);
-        // Only time with the hive settled counts: a flip holds the balls, it doesn't use up the volley.
-        long left = SHOOT_MS, last = System.currentTimeMillis(), giveUpAt = last + SHOOT_MS + HIVE_HOLD_LIMIT_MS;
+        // Only feeding time counts: the blocker opening and a hive flip don't use up the volley.
+        long left = SHOOT_MS, last = System.currentTimeMillis(),
+                giveUpAt = last + Shooter.BLOCKER_OPEN_MS + SHOOT_MS + HIVE_HOLD_LIMIT_MS;
         while (left > 0 && opModeIsActive() && System.currentTimeMillis() < giveUpAt) {
             robot.update();
             long now = System.currentTimeMillis();
-            if (!robot.shooter.hiveHold()) left -= now - last;
+            if (robot.shooter.state == Shooter.State.SHOOT && !robot.shooter.hiveHold()) left -= now - last;
             last = now;
         }
         robot.shooter.reqStop(true);
