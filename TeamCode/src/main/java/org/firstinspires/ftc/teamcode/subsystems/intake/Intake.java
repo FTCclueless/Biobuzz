@@ -113,6 +113,7 @@ public class Intake {
     public boolean transferOnIntake = false;
     /** INTAKE runs the rollers at rollerSlowIntakePower instead of rollerIntakePower. */
     public boolean slowIntake = false;
+    public double feedScale = 1;
     private int lastDirection = 0;
     /** The entrance sensors are I2C reads every loop and nothing in a match uses them while ball counting is
      *  off, so only the sensor testers turn this on. */
@@ -182,8 +183,8 @@ public class Intake {
                 direction = runIntake();
                 break;
             case FEED:
-                intakeMotor.setTargetPower(rollerFeedPower);
-                transferMotor.setTargetPower(transferFeedPower);
+                intakeMotor.setTargetPower(rollerFeedPower * feedScale);
+                transferMotor.setTargetPower(transferFeedPower * feedScale);
                 pivotDown(true);
                 break;
             case EJECT:

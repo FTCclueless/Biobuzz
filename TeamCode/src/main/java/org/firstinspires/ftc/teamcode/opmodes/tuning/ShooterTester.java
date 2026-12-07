@@ -37,7 +37,7 @@ public class ShooterTester extends LinearOpMode {
     public static boolean TRACK_HIVE = true;
     public static double TURRET_DEG = 0;
     //public static boolean BLOCKER_OPEN = false;
-    public static boolean FEED = false;
+    public static double FEED = 0;
     public static boolean DRIVE = true;
 
     @Override
@@ -77,7 +77,8 @@ public class ShooterTester extends LinearOpMode {
         String lastLog = "";
         while (opModeIsActive()) {
             if (gamepad1.x) robot.drivetrain.setPoseEstimate(startPose());
-            boolean feeding = FEED || gamepad1.right_trigger > 0.5;
+            boolean feeding = FEED > 0 || gamepad1.right_trigger > 0.5;
+            robot.intake.feedScale = FEED > 0 ? Math.min(FEED, 1) : 1;
             boolean openBlocker = gamepad1.right_bumper;
 
             boolean redHive = RED_HIVE;
@@ -122,7 +123,7 @@ public class ShooterTester extends LinearOpMode {
             telemetry.addData("battery (V)", "%.2f", battery);
             telemetry.addData("last logged", lastLog);
             telemetry.addData("intake side", robot.intake.pivotSideFront ? "front" : "back");
-            telemetry.addData("feeding", feeding);
+            telemetry.addData("feeding", feeding ? String.format(Locale.US, "yes, power %.2f", robot.intake.feedScale) : "no");
             telemetry.addData("blocker (RB request)", openBlocker ? "open" : "closed");
             telemetry.update();
         }
