@@ -53,7 +53,7 @@ public class Shooter {
     public static long BLOCKER_OPEN_MS = 2000;
     private long blockerOpenedAt = 0; // nanoTime the blocker was last commanded open, 0 = closed
 
-    public static double latchBlockPos = 0.2, latchOpenPos = 0.7;
+    public static double latchBlockPos = 0.15, latchOpenPos = 0.7;
 
     public Vector3 ballTarget;
     public Vector3 targetOverride = null;
