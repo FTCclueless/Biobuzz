@@ -60,7 +60,7 @@ public class VisionAuditTest {
 
     @Test
     public void hiveTrackerUnderCalibrationError() {
-        int[] okOne = new int[2], okBoth = new int[2]; // [all, within 10% / 2 deg]
+        int[] okOne = new int[2], okBoth = new int[2], wrongOne = new int[2]; // [all, within 10% / 2 deg]
         int[] n = new int[2];
         for (double[] s0 : SHOTS) {
             double[] cam = {s0[0], s0[1], ArducamAprilTags.CAM_HEIGHT};
@@ -81,6 +81,7 @@ public class VisionAuditTest {
                             n[k]++;
                             if (both.upSide() == up) okBoth[k]++;
                             if (one.upSide() == up) okOne[k]++;
+                            if (one.upSide() == -up) wrongOne[k]++;
                         }
                     }
                 }
@@ -91,7 +92,8 @@ public class VisionAuditTest {
         System.out.printf(Locale.US, "                   within 10%% / 2 deg:                   both cells %.1f%%, one cell %.1f%%%n",
                 100.0 * okBoth[1] / n[1], 100.0 * okOne[1] / n[1]);
         assertEquals("comparing the two cells never gets it wrong", n[0], okBoth[0]);
-        assertEquals("one cell vs the split is fine once calibrated", n[1], okOne[1]);
+        // Near the split, SPLIT_MARGIN_IN abstains (upSide 0, the shooter falls back to the nearest cell): safe, unlike a wrong cell.
+        assertEquals("one cell vs the split never picks the wrong cell once calibrated", 0, wrongOne[1]);
     }
 
     @Test

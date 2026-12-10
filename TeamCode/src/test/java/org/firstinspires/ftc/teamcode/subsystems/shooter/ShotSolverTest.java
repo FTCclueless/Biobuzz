@@ -27,13 +27,13 @@ public class ShotSolverTest {
     static final double NOMINAL_ETA = 0.50, TRUE_ETA = 0.53;
     static final Pose2d STILL = new Pose2d(0, 0, 0);
 
-    double[] saved;
+    double[] saved, savedHood;
 
     @Before
     public void setUp() {
         saved = new double[]{ShotSolver.EXIT_HEIGHT, ShotSolver.TURRET_OFFSET_X, ShotSolver.TURRET_OFFSET_Y,
                 ShotSolver.AIM_LEAD_S, ShotSolver.TRACK_ALPHA, BallFlight.EXIT_EFFICIENCY,
-                ShotSolver.PHYSICS_USE_TABLE ? 1 : 0, ShotSolver.PREFERRED_LAUNCH_DEG, Shooter.hoodSweep,
+                ShotSolver.PHYSICS_USE_TABLE ? 1 : 0, ShotSolver.PREFERRED_LAUNCH_DEG, 0,
                 ShotSolver.TURRET_RATE, ShotSolver.ODOMETRY_LATENCY_S, ShotSolver.WHEEL_TAU_S,
                 ShotSolver.MAX_EXPECTED_MISS, ShotSolver.TRACK_BETA, ShotSolver.FIRE_LEAD_S, ShotSolver.WHEEL_FILTER,
                 ShotSolver.LOOP_WRITE_FRAC};
@@ -51,8 +51,7 @@ public class ShotSolverTest {
         ShotSolver.MAX_EXPECTED_MISS = 1e9;
         ShotSolver.FIRE_LEAD_S = 1e9;
         ShotSolver.WHEEL_FILTER = 1;
-        // A hood centred on the table's design angle, with the real hood's 16.7 deg of travel.
-        Shooter.hoodSweep = Math.toRadians(TABLE_LAUNCH_DEG) - Shooter.HOOD_MAX / Shooter.hoodGearRatio / 2;
+        savedHood = SotmSim.centreHood(); // the real hood, centred on the table's design angle
     }
 
     @After
@@ -65,7 +64,7 @@ public class ShotSolverTest {
         BallFlight.EXIT_EFFICIENCY = saved[5];
         ShotSolver.PHYSICS_USE_TABLE = saved[6] == 1;
         ShotSolver.PREFERRED_LAUNCH_DEG = saved[7];
-        Shooter.hoodSweep = saved[8];
+        SotmSim.restoreHood(savedHood);
         ShotSolver.TURRET_RATE = saved[9];
         ShotSolver.ODOMETRY_LATENCY_S = saved[10];
         ShotSolver.WHEEL_TAU_S = saved[11];

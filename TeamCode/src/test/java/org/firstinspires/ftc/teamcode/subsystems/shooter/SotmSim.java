@@ -669,12 +669,19 @@ final class SotmSim {
     static int scenarioCount() { return scenarios(0).size(); }
     static String scenarioName(int i) { return scenarios(0).get(i).name; }
 
+    /** The real hood: 192:35 gearing gives 16.7 deg of launch angle over HOOD_MAX. Pinned so dashboard tuning
+     *  of Shooter.hoodGearRatio / hoodSweep can't change what the sim models. */
+    static final double HOOD_GEAR_RATIO = 192.0 / 35.0;
+
     /** Hood centred on the table's design angle, with the real hood's travel. Returns what to restore. */
-    static double centreHood() {
-        double saved = Shooter.hoodSweep;
+    static double[] centreHood() {
+        double[] saved = {Shooter.hoodSweep, Shooter.hoodGearRatio};
+        Shooter.hoodGearRatio = HOOD_GEAR_RATIO;
         Shooter.hoodSweep = Math.toRadians(TABLE_LAUNCH_DEG) - Shooter.HOOD_MAX / Shooter.hoodGearRatio / 2;
         return saved;
     }
+
+    static void restoreHood(double[] saved) { Shooter.hoodSweep = saved[0]; Shooter.hoodGearRatio = saved[1]; }
 
     static String fmt(double[] a) { return Arrays.toString(a); }
 }

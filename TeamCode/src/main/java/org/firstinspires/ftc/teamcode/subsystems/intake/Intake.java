@@ -10,6 +10,7 @@ import com.qualcomm.robotcore.hardware.NormalizedColorSensor;
 import com.qualcomm.robotcore.hardware.NormalizedRGBA;
 import com.qualcomm.robotcore.hardware.Servo;
 
+import org.firstinspires.ftc.robotcore.external.navigation.CurrentUnit;
 import org.firstinspires.ftc.robotcore.external.navigation.DistanceUnit;
 import org.firstinspires.ftc.teamcode.Robot;
 import org.firstinspires.ftc.teamcode.utils.Globals;
@@ -60,12 +61,15 @@ public class Intake {
 
     public static double backPivotUpPos = 0.6;
     public static double backPivotDownPos = 0.2;
-    /** Full (4 balls): the next ball stalls the roller and its current jumps. Roller amps at full power above
-     *  this (scaled down for slower roller powers) for FULL_MS means full. Tune from "Intake : amps". */
+    /** Full (4 balls): the next ball stalls the roller and its current jumps. This is the hub's current alert
+     *  level at full roller power (scaled down for slower powers); over it for FULL_MS means full. The hub reports
+     *  "over" in the bulk read, so checking it costs no loop time. Tune with SHOW_INTAKE_AMPS. */
     public static double FULL_CURRENT_AMPS = 5.0;
     public static long FULL_MS = 150;
-    /** Ignore the current this long after the roller starts: spin-up draws a spike too. */
+    /** Ignore over-current this long after the roller starts: spin-up draws a spike too. */
     public static long FULL_IGNORE_START_MS = 400;
+    /** Tuning only: reads the roller amps every loop (an extra hub command, so off in matches). */
+    public static boolean SHOW_INTAKE_AMPS = false;
     /** While shooting (FEED), the lowered pivot goes this much further down than its intake down position. */
     public static double shootPivotExtraDown = 0.05;
 
@@ -110,6 +114,7 @@ public class Intake {
     public boolean pivotSideFront = true;
     private boolean reversed = false;
     private final FullDetector fullDetector = new FullDetector();
+    private double alertAmps = Double.NaN; // last current alert written to the hub
     /** Teleop sets this each loop while the nudge button is held; only acts when the transfer would otherwise be off. */
     public boolean nudgeTransfer = false;
     /** INTAKE also runs the transfer forward (teleop's first LB stage). Off = rollers only. */
@@ -242,8 +247,14 @@ public class Intake {
             return -1;
         }
         double rollerPower = slowIntake ? rollerSlowIntakePower : rollerIntakePower;
+        // Stall current scales with power. Only write the alert when it changes: each write is a hub command.
+        double alert = FULL_CURRENT_AMPS * Math.abs(rollerPower);
+        if (alert != alertAmps) {
+            intakeMotor.motor[0].setCurrentAlert(alert, CurrentUnit.AMPS);
+            alertAmps = alert;
+        }
         // Full: both sides up and the roller off, or it keeps stalling on the 4th ball. Reverse still works.
-        if (!reversed && fullDetector.update(intakeMotor::getCurrent, rollerPower, now)) {
+        if (!reversed && fullDetector.update(intakeMotor.motor[0]::isOverCurrent, now)) {
             intakeMotor.setTargetPower(0);
             transferMotor.setTargetPower(0);
             pivotDown(false);
@@ -404,29 +415,28 @@ public class Intake {
         //TelemetryUtil.packet.put("Intake : full", isFull());
         TelemetryUtil.packet.put("Intake : rejecting", rejecting() ? rejectReason : "no");
         TelemetryUtil.packet.put("Intake : full", fullDetector.full);
-        TelemetryUtil.packet.put("Intake : amps", fullDetector.lastAmps);
+        TelemetryUtil.packet.put("Intake : over current", fullDetector.lastOver);
+        if (SHOW_INTAKE_AMPS) TelemetryUtil.packet.put("Intake : amps", intakeMotor.getCurrent());
         TelemetryUtil.packet.put("Intake : reversed", reversed);
         TelemetryUtil.packet.put("Intake : flower target", flowerMechanismServo.getTargetPos());
         LogUtil.intakeState.set(state.toString());
         LogUtil.intakeReversed.set(reversed);
     }
 
-    /** Latches full when the roller current stays high. Pure (time and current passed in) so it unit-tests. */
+    /** Latches full when the roller stays over its current alert. Pure (time and flag passed in) so it unit-tests. */
     static final class FullDetector {
         boolean full = false;
-        double lastAmps = 0;
+        boolean lastOver = false;
         private long startMs = -1, overSince = -1;
 
         /** Roller stopped or reversed: the next update starts a new check. */
         void reset() { startMs = -1; overSince = -1; }
 
-        boolean update(java.util.function.DoubleSupplier amps, double rollerPower, long now) {
+        boolean update(java.util.function.BooleanSupplier overCurrent, long now) {
             if (startMs < 0) { startMs = now; full = false; }
             if (full) return true;
-            // Read only after spin-up: each current read is an extra hub command.
-            if (now - startMs < FULL_IGNORE_START_MS) { overSince = -1; return false; }
-            lastAmps = amps.getAsDouble();
-            if (Math.abs(lastAmps) < FULL_CURRENT_AMPS * Math.abs(rollerPower)) { overSince = -1; return false; }
+            lastOver = overCurrent.getAsBoolean();
+            if (now - startMs < FULL_IGNORE_START_MS || !lastOver) { overSince = -1; return false; }
             if (overSince < 0) overSince = now;
             return full = now - overSince >= FULL_MS;
         }
