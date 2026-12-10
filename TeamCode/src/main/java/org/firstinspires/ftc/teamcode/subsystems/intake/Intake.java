@@ -55,10 +55,10 @@ public class Intake {
 
     public static double REJECT_POWER = 1.0;
 
-    public static double intakePivotUpPosition = 0.3;
-    public static double intakePivotDownPosition = 0.15;
+    public static double intakePivotUpPosition = 0.35;
+    public static double intakePivotDownPosition = 0.25;
 
-    public static double backPivotUpPos = 0.7;
+    public static double backPivotUpPos = 0.6;
     public static double backPivotDownPos = 0.2;
     /** Robot-relative speed in inches per second below which the intake keeps its last side. */
     public static double AUTO_INTAKE_SIDE_MIN_SPEED = 2.0;
@@ -113,7 +113,8 @@ public class Intake {
     public boolean transferOnIntake = false;
     /** INTAKE runs the rollers at rollerSlowIntakePower instead of rollerIntakePower. */
     public boolean slowIntake = false;
-    public double feedScale = 1;
+    private Double rollerFeedPowerOverride;
+    private Double transferFeedPowerOverride;
     private int lastDirection = 0;
     /** The entrance sensors are I2C reads every loop and nothing in a match uses them while ball counting is
      *  off, so only the sensor testers turn this on. */
@@ -183,8 +184,8 @@ public class Intake {
                 direction = runIntake();
                 break;
             case FEED:
-                intakeMotor.setTargetPower(rollerFeedPower * feedScale);
-                transferMotor.setTargetPower(transferFeedPower * feedScale);
+                intakeMotor.setTargetPower(rollerFeedPowerOverride == null ? rollerFeedPower : rollerFeedPowerOverride);
+                transferMotor.setTargetPower(transferFeedPowerOverride == null ? transferFeedPower : transferFeedPowerOverride);
                 pivotDown(true);
                 break;
             case EJECT:
@@ -316,7 +317,17 @@ public class Intake {
 
     public void intake() { go(State.INTAKE); }
 
-    public void feed() { go(State.FEED); }
+    public void feed() {
+        rollerFeedPowerOverride = null;
+        transferFeedPowerOverride = null;
+        go(State.FEED);
+    }
+
+    public void feed(double rollerPower, double transferPower) {
+        rollerFeedPowerOverride = rollerPower;
+        transferFeedPowerOverride = transferPower;
+        go(State.FEED);
+    }
 
     public void eject() { go(State.EJECT); }
 

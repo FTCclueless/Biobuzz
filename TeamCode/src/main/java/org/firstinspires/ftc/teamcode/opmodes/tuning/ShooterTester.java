@@ -37,7 +37,9 @@ public class ShooterTester extends LinearOpMode {
     public static boolean TRACK_HIVE = true;
     public static double TURRET_DEG = 0;
     //public static boolean BLOCKER_OPEN = false;
-    public static double FEED = 0;
+    public static double FEED = 0; // Positive values run both motors at this fraction of their configured powers.
+    public static double INTAKE_POWER = 1;
+    public static double FEED_POWER = 1;
     public static boolean DRIVE = true;
 
     @Override
@@ -68,6 +70,7 @@ public class ShooterTester extends LinearOpMode {
             telemetry.addLine("Gamepad 2 X: toggle blocker for 1 second");
             telemetry.addLine("Gamepad 1 LT: switch intake side");
             telemetry.addLine("Hold RT: feed   Hold RB: open blocker   X: reset pose to start");
+            telemetry.addLine("Dashboard INTAKE_POWER sets the roller and FEED_POWER sets the transfer motor.");
             telemetry.addLine("dpad up: log MADE   dpad down: log MISSED (Logcat tag ShotLog)");
             telemetry.addData("start pose", startPose());
             telemetry.update();
@@ -77,8 +80,11 @@ public class ShooterTester extends LinearOpMode {
         String lastLog = "";
         while (opModeIsActive()) {
             if (gamepad1.x) robot.drivetrain.setPoseEstimate(startPose());
-            boolean feeding = FEED > 0 || gamepad1.right_trigger > 0.5;
-            robot.intake.feedScale = FEED > 0 ? Math.min(FEED, 1) : 1;
+            double feed = FEED;
+            boolean feeding = feed > 0 || gamepad1.right_trigger > 0.5;
+            double feedScale = feed > 0 ? Math.min(feed, 1) : 1;
+            double intakePower = feeding ? Utils.minMaxClip(INTAKE_POWER, -1, 1) * feedScale : 0;
+            double transferPower = feeding ? Utils.minMaxClip(FEED_POWER, -1, 1) * feedScale : 0;
             boolean openBlocker = gamepad1.right_bumper;
 
             boolean redHive = RED_HIVE;
@@ -99,7 +105,7 @@ public class ShooterTester extends LinearOpMode {
                 robot.intake.overridePivotSide = true;
                 robot.intake.pivotSideFront = !robot.intake.pivotSideFront;
             }
-            if (feeding) robot.intake.feed(); else robot.intake.stop();
+            if (feeding) robot.intake.feed(intakePower, transferPower); else robot.intake.stop();
             if (DRIVE) robot.drivetrain.drive(gamepad1);
 
             robot.update();
@@ -123,7 +129,9 @@ public class ShooterTester extends LinearOpMode {
             telemetry.addData("battery (V)", "%.2f", battery);
             telemetry.addData("last logged", lastLog);
             telemetry.addData("intake side", robot.intake.pivotSideFront ? "front" : "back");
-            telemetry.addData("feeding", feeding ? String.format(Locale.US, "yes, power %.2f", robot.intake.feedScale) : "no");
+            telemetry.addData("feeding", feeding);
+            telemetry.addData("intake power", "%.2f", intakePower);
+            telemetry.addData("feed power", "%.2f", transferPower);
             telemetry.addData("blocker (RB request)", openBlocker ? "open" : "closed");
             telemetry.update();
         }

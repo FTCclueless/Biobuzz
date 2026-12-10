@@ -53,7 +53,7 @@ public class Shooter {
     public static long BLOCKER_OPEN_MS = 2000;
     private long blockerOpenedAt = 0; // nanoTime the blocker was last commanded open, 0 = closed
 
-    public static double latchBlockPos = 0.15, latchOpenPos = 0.7;
+    public static double latchBlockPos = 0.25, latchOpenPos = 0.8;
 
     public Vector3 ballTarget;
     public Vector3 targetOverride = null;
@@ -101,7 +101,7 @@ public class Shooter {
         hood = new nPriorityServo(
             new Servo[]{robot.hardwareMap.get(Servo.class, "hood")},
             "hood", nPriorityServo.ServoType.AXON_MINI,
-            0, 1, 0.22,
+            0, 1, 0.135,
             new boolean[] {false},
             6, 7
         );
