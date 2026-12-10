@@ -121,7 +121,6 @@ public class Teleop extends LinearOpMode {
             }
             robot.drivetrain.drive(gamepad1);
             boolean autoIntakeSide = AUTO_INTAKE_SIDE;
-            robot.intake.autoIntakeSide = autoIntakeSide;
             if (autoIntakeSide && robot.intake.state == Intake.State.INTAKE && intakeReversed) {
                 intakeReversed = false;
                 robot.intake.setRollerDirection(false);
