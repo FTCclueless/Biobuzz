@@ -42,6 +42,7 @@ public class ShooterTester extends LinearOpMode {
     public static double INTAKE_POWER = 1;
     public static double FEED_POWER = 1;
     public static boolean DRIVE = true;
+    public static long STOP_BEFORE_LIFT_MS = 500;
 
     @Override
     public void runOpMode() {
@@ -80,6 +81,7 @@ public class ShooterTester extends LinearOpMode {
         boolean lastUp = false, lastDown = false;
         String lastLog = "";
         boolean blockerUp = false;
+        long pressedAt = 0;
         while (opModeIsActive()) {
             if (gamepad1.x) robot.drivetrain.setPoseEstimate(startPose());
             double feed = FEED_BACK > 0 ? FEED_BACK : FEED;
@@ -92,6 +94,10 @@ public class ShooterTester extends LinearOpMode {
             double intakePower = feeding ? Utils.minMaxClip(INTAKE_POWER, -1, 1) * feedScale : 0;
             double transferPower = feeding ? Utils.minMaxClip(FEED_POWER, -1, 1) * feedScale : 0;
             boolean openBlocker = gamepad1.right_bumper;
+            long now = System.currentTimeMillis();
+            if (!openBlocker) pressedAt = 0;
+            else if (pressedAt == 0) pressedAt = now;
+            boolean liftBlocker = openBlocker && now - pressedAt >= STOP_BEFORE_LIFT_MS;
 
             boolean redHive = RED_HIVE;
             Vector3 cell = selectedCell(redHive, CELL_SIDE);
@@ -103,7 +109,7 @@ public class ShooterTester extends LinearOpMode {
                     (Math.toRadians(HOOD_LAUNCH_DEG) - Shooter.hoodSweep) * Shooter.hoodGearRatio, 0, 1.6);
             shooter.flywheel.setTargetVelocity(FLYWHEEL_VELOCITY);
             shooter.setHoodAngle(hoodServo);
-            shooter.setShooterBlocker(!openBlocker);
+            shooter.setShooterBlocker(!liftBlocker);
             if (blockerPulse.isClicked(gamepad2.x)) {
                 shooter.pulseShooterBlocker();
             }
@@ -111,7 +117,7 @@ public class ShooterTester extends LinearOpMode {
                 robot.intake.overridePivotSide = true;
                 robot.intake.pivotSideFront = !robot.intake.pivotSideFront;
             }
-            if (!openBlocker) blockerUp = false;
+            if (!liftBlocker) blockerUp = false;
             else if (shooter.flywheelBlocker.inPosition()) blockerUp = true;
             if (openBlocker && blockerUp) robot.intake.feed(1, 1);
             else if (openBlocker && feeding) robot.intake.feed(intakePower, 0);
