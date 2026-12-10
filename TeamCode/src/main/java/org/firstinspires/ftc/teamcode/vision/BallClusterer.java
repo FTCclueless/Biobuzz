@@ -31,10 +31,15 @@ public class BallClusterer {
     public static class Ball {
         public final Vector2 pos;
         public final Type type;
+        /** Detector confidence, 0..1; 0 when unknown (tracked balls, tests). */
+        public final double confidence;
 
-        public Ball(Vector2 pos, Type type) {
+        public Ball(Vector2 pos, Type type) { this(pos, type, 0); }
+
+        public Ball(Vector2 pos, Type type, double confidence) {
             this.pos = pos;
             this.type = type;
+            this.confidence = confidence;
         }
     }
 

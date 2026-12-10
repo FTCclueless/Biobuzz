@@ -14,7 +14,8 @@ import java.util.List;
  * close. The tracker fixes all three:
  *  - each detection is merged into the nearest existing track (same type, within MERGE_DIST),
  *    smoothing its position;
- *  - a track has to be seen MIN_HITS times before it counts (kills one-frame false positives);
+ *  - a track has to be seen MIN_HITS times before it counts (kills one-frame false positives),
+ *    unless its first detection is at least instantConfidence (then it counts at once);
  *  - a track that stops being seen is kept for TIMEOUT_MS, so the target doesn't vanish
  *    the moment the balls go under the camera.
  *
@@ -38,6 +39,8 @@ public class BallTracker {
     public double mergeDist = 3.0;   // in. Smaller than one POLLEN diameter (2.8) + noise.
     public double smoothing = 0.35;  // 0..1, weight of a new measurement
     public int minHits = 2;
+    /** A detection at least this confident counts on its first frame, saving a whole camera frame. */
+    public double instantConfidence = 0.7;
     public long timeoutMs = 1500;
 
     private final List<Track> tracks = new ArrayList<>();
@@ -63,7 +66,9 @@ public class BallTracker {
                 t.lastSeenMs = nowMs;
                 claimed[best] = true;
             } else {
-                tracks.add(new Track(d.pos, d.type, nowMs));
+                Track t = new Track(d.pos, d.type, nowMs);
+                if (d.confidence >= instantConfidence) t.hits = Math.max(1, minHits);
+                tracks.add(t);
             }
         }
         prune(nowMs);

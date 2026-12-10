@@ -184,7 +184,8 @@ public abstract class PedroAutoBase extends LinearOpMode {
             if (robot.hive.tipCount() == 0 && robot.hive.seenWithin(1000)) return false;
         }
         robot.intake.intake();
-        driveTo(look);
+        // The tracker runs all auto: if balls were already seen on the way, go straight for them.
+        if (robot.balls.getTarget() == null) driveTo(look);
         new ClusterChaser(robot).run(SPILL_MAX_CLUSTERS, SPILL_CHASE_MS);
         robot.intake.intake();
         return true;

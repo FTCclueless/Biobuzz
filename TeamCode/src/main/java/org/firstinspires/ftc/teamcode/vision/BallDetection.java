@@ -65,6 +65,8 @@ public class BallDetection {
     // Tracker
     public static double MERGE_DIST = 3.0;
     public static int MIN_HITS = 2;
+    /** Detections this confident skip MIN_HITS and count on their first frame (> 1 = off). */
+    public static double INSTANT_CONFIDENCE = 0.7;
     public static long TRACK_TIMEOUT_MS = 1500;
 
     // Clustering (see BallClusterer for what each does)
@@ -107,6 +109,7 @@ public class BallDetection {
     private void applyParams() {
         tracker.mergeDist = MERGE_DIST;
         tracker.minHits = MIN_HITS;
+        tracker.instantConfidence = INSTANT_CONFIDENCE;
         tracker.timeoutMs = TRACK_TIMEOUT_MS;
         clusterer.linkDist = LINK_DIST;
         clusterer.nectarWeight = NECTAR_WEIGHT;
@@ -166,7 +169,7 @@ public class BallDetection {
                 if (rel == null) continue;
                 if (USE_SIZE_DEPTH) rel = fuseSize(rel, d.getTargetCorners(), radius);
                 frame.add(new BallClusterer.Ball(
-                        GroundProjection.robotToField(rel, pose.x, pose.y, pose.heading), type));
+                        GroundProjection.robotToField(rel, pose.x, pose.y, pose.heading), type, d.getConfidence()));
             }
             tracker.update(frame, now);
         } else {
