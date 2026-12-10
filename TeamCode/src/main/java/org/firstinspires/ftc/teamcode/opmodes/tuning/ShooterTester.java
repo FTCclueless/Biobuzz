@@ -79,6 +79,7 @@ public class ShooterTester extends LinearOpMode {
 
         boolean lastUp = false, lastDown = false;
         String lastLog = "";
+        boolean blockerUp = false;
         while (opModeIsActive()) {
             if (gamepad1.x) robot.drivetrain.setPoseEstimate(startPose());
             double feed = FEED_BACK > 0 ? FEED_BACK : FEED;
@@ -110,7 +111,13 @@ public class ShooterTester extends LinearOpMode {
                 robot.intake.overridePivotSide = true;
                 robot.intake.pivotSideFront = !robot.intake.pivotSideFront;
             }
-            if (feeding) robot.intake.feed(intakePower, transferPower); else robot.intake.stop();
+            if (!openBlocker) blockerUp = false;
+            else if (shooter.flywheelBlocker.inPosition()) blockerUp = true;
+            if (openBlocker && blockerUp) robot.intake.feed(1, 1);
+            else if (openBlocker && feeding) robot.intake.feed(intakePower, 0);
+            else if (openBlocker) robot.intake.stop();
+            else if (feeding) robot.intake.feed(intakePower, transferPower);
+            else robot.intake.stop();
             if (DRIVE) robot.drivetrain.drive(gamepad1);
 
             robot.update();
