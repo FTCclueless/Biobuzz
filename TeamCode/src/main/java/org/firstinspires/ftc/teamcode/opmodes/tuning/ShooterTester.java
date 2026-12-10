@@ -38,6 +38,7 @@ public class ShooterTester extends LinearOpMode {
     public static double TURRET_DEG = 0;
     //public static boolean BLOCKER_OPEN = false;
     public static double FEED = 0; // Positive values run both motors at this fraction of their configured powers.
+    public static double FEED_BACK = 0;
     public static double INTAKE_POWER = 1;
     public static double FEED_POWER = 1;
     public static boolean DRIVE = true;
@@ -80,7 +81,11 @@ public class ShooterTester extends LinearOpMode {
         String lastLog = "";
         while (opModeIsActive()) {
             if (gamepad1.x) robot.drivetrain.setPoseEstimate(startPose());
-            double feed = FEED;
+            double feed = FEED_BACK > 0 ? FEED_BACK : FEED;
+            if (feed > 0) {
+                robot.intake.overridePivotSide = true;
+                robot.intake.pivotSideFront = FEED_BACK <= 0;
+            }
             boolean feeding = feed > 0 || gamepad1.right_trigger > 0.5;
             double feedScale = feed > 0 ? Math.min(feed, 1) : 1;
             double intakePower = feeding ? Utils.minMaxClip(INTAKE_POWER, -1, 1) * feedScale : 0;
