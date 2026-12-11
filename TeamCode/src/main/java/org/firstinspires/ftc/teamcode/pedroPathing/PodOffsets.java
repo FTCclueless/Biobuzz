@@ -4,6 +4,6 @@ import com.acmerobotics.dashboard.config.Config;
 
 @Config
 public class PodOffsets {
-    public static double X_POD_OFFSET = 5.40625;
-    public static double Y_POD_OFFSET = 0.0;
+    public static double X_POD_OFFSET = 5.8672;
+    public static double Y_POD_OFFSET = -0.4491;
 }
