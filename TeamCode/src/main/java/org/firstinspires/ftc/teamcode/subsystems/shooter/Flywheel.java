@@ -70,11 +70,11 @@ public class Flywheel {
     public static final FlywheelFeedforward FF_TABLE = new FlywheelFeedforward();
 
     static {
-        FF_TABLE.put(64.3, 4.582);
-        FF_TABLE.put(138.6, 6.504);
-        FF_TABLE.put(219.2, 8.363);
-        FF_TABLE.put(294.2, 10.173);
-        FF_TABLE.put(354.4, 11.946);
+        FF_TABLE.put(149.9, 4.590);
+        FF_TABLE.put(241.1, 6.508);
+        FF_TABLE.put(348.2, 8.371);
+        FF_TABLE.put(436.9, 10.142);
+        FF_TABLE.put(516.2, 11.861);
     }
 
     public static boolean USE_FF_TABLE = true;

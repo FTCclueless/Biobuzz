@@ -38,8 +38,7 @@ public class Intake {
         INTAKE,
         FEED,
         EJECT,
-        FLOWER,
-        TEST
+        FLOWER
     }
 
     public enum BallColor { NONE, YELLOW, RED, BLUE }
@@ -113,6 +112,8 @@ public class Intake {
     public boolean overridePivotSide = true;
     public boolean pivotSideFront = true;
     private boolean reversed = false;
+    /** The intake tester turns this off, to read the stall current with 4 balls in. */
+    public boolean stopWhenFull = true;
     private final FullDetector fullDetector = new FullDetector();
     private double alertAmps = Double.NaN; // last current alert written to the hub
     /** Teleop sets this each loop while the nudge button is held; only acts when the transfer would otherwise be off. */
@@ -171,7 +172,7 @@ public class Intake {
 
     public void update() {
         long now = System.currentTimeMillis();
-        intakeMotor.compensateTo = transferMotor.compensateTo = state == State.TEST ? 0 : NOMINAL_VOLTAGE; // testers stay raw
+        intakeMotor.compensateTo = transferMotor.compensateTo = NOMINAL_VOLTAGE;
 
         //counter.shot(robot.shooter.flywheel.consumeShots());
         for (Side s : Side.values()) {
@@ -222,11 +223,6 @@ public class Intake {
                     }
                 }
                 break;
-            case TEST:
-                lastDirection = (int) Math.signum(intakeMotor.getPower());
-                //carriedCount = counter.count();
-                updateTelemetry();
-                return;
         }
 
         if (nudgeTransfer && (state == State.IDLE || (state == State.INTAKE && !reversed && !rejecting()))) {
@@ -254,7 +250,7 @@ public class Intake {
             alertAmps = alert;
         }
         // Full: both sides up and the roller off, or it keeps stalling on the 4th ball. Reverse still works.
-        if (!reversed && fullDetector.update(intakeMotor.motor[0]::isOverCurrent, now)) {
+        if (!reversed && fullDetector.update(intakeMotor.motor[0]::isOverCurrent, now) && stopWhenFull) {
             intakeMotor.setTargetPower(0);
             transferMotor.setTargetPower(0);
             pivotDown(false);
