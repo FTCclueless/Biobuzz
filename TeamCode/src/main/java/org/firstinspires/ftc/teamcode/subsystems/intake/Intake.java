@@ -56,7 +56,7 @@ public class Intake {
     public static double REJECT_POWER = 1.0;
 
     public static double intakePivotUpPosition = 0.35;
-    public static double intakePivotDownPosition = 0.185;
+    public static double intakePivotDownPosition = 0.195;
 
     public static double backPivotUpPos = 0.5;
     public static double backPivotDownPos = 0.15;
@@ -69,8 +69,6 @@ public class Intake {
     public static long FULL_IGNORE_START_MS = 400;
     /** Tuning only: reads the roller amps every loop (an extra hub command, so off in matches). */
     public static boolean SHOW_INTAKE_AMPS = false;
-    /** While shooting (FEED), the lowered pivot goes this much further down than its intake down position. */
-    public static double shootPivotExtraDown = 0;
 
     public static double rollerIntakePower = 1;
     /** Roller power for teleop's intake-only LB stage. */
@@ -284,10 +282,8 @@ public class Intake {
         boolean bothDown = reversed || state == State.EJECT;
         frontDown = down && (bothDown || frontSelected);
         boolean backDown = down && (bothDown || !frontSelected);
-        // Down is the lower servo value on both pivots, so "further down" subtracts.
-        double extra = state == State.FEED ? shootPivotExtraDown : 0;
-        frontPivot.setTargetPos(frontDown ? Math.max(0, intakePivotDownPosition - extra) : intakePivotUpPosition);
-        backPivot.setTargetPos(backDown ? Math.max(0, backPivotDownPos - extra) : backPivotUpPos);
+        frontPivot.setTargetPos(frontDown ? intakePivotDownPosition : intakePivotUpPosition);
+        backPivot.setTargetPos(backDown ? backPivotDownPos : backPivotUpPos);
     }
 
     private void checkRejects(long now, boolean intaking) {
