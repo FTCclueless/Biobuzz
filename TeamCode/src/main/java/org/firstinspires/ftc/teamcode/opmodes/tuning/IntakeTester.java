@@ -28,25 +28,18 @@ public class IntakeTester extends LinearOpMode {
         intake.transferOnIntake = true; // as teleop's LB
 
         telemetry.addLine("Intake Tester: same powers and pivot positions as teleop, set in Dashboard > Intake");
-        telemetry.addLine("LB: intake on/off   B: switch intake side   hold RT: shoot (flywheel off here)   LT: reverse on/off");
+        telemetry.addLine("LB: intake on/off   B: switch intake side   hold RT: shoot (flywheel off here)   hold LT: reverse");
         telemetry.update();
         ButtonToggle intakeOnToggle = new ButtonToggle();
-        ButtonToggle reverseToggle = new ButtonToggle();
         ButtonToggle sideToggle = new ButtonToggle();
         boolean intakeOn = false;
-        boolean reversing = false;
         waitForStart();
 
         while (opModeIsActive()) {
             intake.stopWhenFull = STOP_WHEN_FULL;
-            if (intakeOnToggle.isClicked(gamepad1.left_bumper)) {
-                intakeOn = !intakeOn;
-                reversing = false;
-            }
-            if (reverseToggle.isClicked(gamepad1.left_trigger > 0.2)) reversing = !reversing;
-            if (gamepad1.right_trigger > 0.2) reversing = false;
+            if (intakeOnToggle.isClicked(gamepad1.left_bumper)) intakeOn = !intakeOn;
             if (sideToggle.isClicked(gamepad1.b)) intake.pivotSideFront = !intake.pivotSideFront;
-            if (reversing) intake.eject();
+            if (gamepad1.left_trigger > 0.2) intake.eject();
             else if (gamepad1.right_trigger > 0.2 && robot.shooter != null) robot.shooter.manualShoot();
             else if (intakeOn) intake.intake();
             else intake.stop();

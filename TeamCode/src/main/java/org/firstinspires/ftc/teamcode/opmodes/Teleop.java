@@ -75,7 +75,7 @@ public class Teleop extends LinearOpMode {
         ButtonToggle left2 = new ButtonToggle();
 
         boolean intakeReversed = false;
-        boolean reversing = false;
+        boolean resumeIntake = false;
         boolean flywheelOn = false;
         boolean atSpeedRumble = false;
         boolean confirmation = true;
@@ -128,7 +128,6 @@ public class Teleop extends LinearOpMode {
             }
 
             if (lb1.isClicked(gamepad1.left_bumper)) {
-                reversing = false;
                 boolean intakingForward = robot.intake.state == Intake.State.INTAKE && !intakeReversed;
                 if (intakingForward) {
                     robot.intake.reqOff(true);
@@ -214,12 +213,12 @@ public class Teleop extends LinearOpMode {
                 gamepad2.rumble(500);
             }
 
-            if (lt1.isClicked(gamepad1.left_trigger > triggerThresh)) {
-                reversing = !reversing;
-                if (!reversing) robot.intake.stop();
+            boolean reverseHeld = gamepad1.left_trigger > triggerThresh;
+            if (lt1.isClicked(reverseHeld)) {
+                resumeIntake = robot.intake.state == Intake.State.INTAKE && !intakeReversed;
             }
-            boolean shootHeld = gamepad1.right_trigger > triggerThresh;
-            if (shootHeld) reversing = false;
+            boolean reverseReleased = lt1.isReleased(reverseHeld);
+            boolean shootHeld = gamepad1.right_trigger > triggerThresh && !reverseHeld;
             boolean shootReleased = rt1.isReleased(shootHeld);
             boolean closeClicked = rb1.isClicked(gamepad1.right_bumper);
             boolean midClicked = y1.isClicked(gamepad1.y);
@@ -342,7 +341,11 @@ public class Teleop extends LinearOpMode {
                 robot.intake.pivotSideFront = !robot.intake.pivotSideFront;
             }
 
-            if (reversing) robot.intake.eject();
+            if (reverseHeld) robot.intake.eject();
+            else if (reverseReleased) {
+                if (resumeIntake) robot.intake.reqIntake(true);
+                else robot.intake.stop();
+            }
 
             robot.update();
 
