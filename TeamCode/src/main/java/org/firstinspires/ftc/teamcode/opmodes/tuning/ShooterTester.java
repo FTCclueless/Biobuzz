@@ -60,6 +60,7 @@ public class ShooterTester extends LinearOpMode {
         shooter.setManual(true);
         ButtonToggle blockerPulse = new ButtonToggle();
         ButtonToggle intakeSideToggle = new ButtonToggle();
+        ButtonToggle intakeOnToggle = new ButtonToggle();
 
         while (opModeInInit()) {
             robot.drivetrain.setPoseEstimate(startPose());
@@ -70,8 +71,8 @@ public class ShooterTester extends LinearOpMode {
             telemetry.addLine("After START, flywheel follows Dashboard FLYWHEEL_VELOCITY (0 stops).");
             telemetry.addLine("Dashboard RED_HIVE selects alliance. CELL_SIDE: -1 = -X, 0 = nearest, 1 = +X.");
             telemetry.addLine("Gamepad 2 X: toggle blocker for 1 second");
-            telemetry.addLine("Gamepad 1 LT: switch intake side");
-            telemetry.addLine("Hold RT: feed   Hold RB: open blocker   X: reset pose to start");
+            telemetry.addLine("Gamepad 1 LB: intake on/off   RB: switch intake side");
+            telemetry.addLine("Hold RT: shoot   X: reset pose to start");
             telemetry.addLine("Dashboard INTAKE_POWER sets the roller and FEED_POWER sets the transfer motor.");
             telemetry.addLine("dpad up: log MADE   dpad down: log MISSED (Logcat tag ShotLog)");
             telemetry.addData("start pose", startPose());
@@ -81,6 +82,7 @@ public class ShooterTester extends LinearOpMode {
         boolean lastUp = false, lastDown = false;
         String lastLog = "";
         boolean blockerUp = false;
+        boolean intakeOn = false;
         long pressedAt = 0;
         while (opModeIsActive()) {
             if (gamepad1.x) robot.drivetrain.setPoseEstimate(startPose());
@@ -89,11 +91,12 @@ public class ShooterTester extends LinearOpMode {
                 robot.intake.overridePivotSide = true;
                 robot.intake.pivotSideFront = FEED_BACK <= 0;
             }
-            boolean feeding = feed > 0 || gamepad1.right_trigger > 0.5;
+            if (intakeOnToggle.isClicked(gamepad1.left_bumper)) intakeOn = !intakeOn;
+            boolean feeding = feed > 0 || intakeOn;
             double feedScale = feed > 0 ? Math.min(feed, 1) : 1;
             double intakePower = feeding ? Utils.minMaxClip(INTAKE_POWER, -1, 1) * feedScale : 0;
             double transferPower = feeding ? Utils.minMaxClip(FEED_POWER, -1, 1) * feedScale : 0;
-            boolean openBlocker = gamepad1.right_bumper;
+            boolean openBlocker = gamepad1.right_trigger > 0.2;
             long now = System.currentTimeMillis();
             if (!openBlocker) pressedAt = 0;
             else if (pressedAt == 0) pressedAt = now;
@@ -113,7 +116,7 @@ public class ShooterTester extends LinearOpMode {
             if (blockerPulse.isClicked(gamepad2.x)) {
                 shooter.pulseShooterBlocker();
             }
-            if (intakeSideToggle.isClicked(gamepad1.left_trigger > 0.2)) {
+            if (intakeSideToggle.isClicked(gamepad1.right_bumper)) {
                 robot.intake.overridePivotSide = true;
                 robot.intake.pivotSideFront = !robot.intake.pivotSideFront;
             }
@@ -147,10 +150,11 @@ public class ShooterTester extends LinearOpMode {
             telemetry.addData("battery (V)", "%.2f", battery);
             telemetry.addData("last logged", lastLog);
             telemetry.addData("intake side", robot.intake.pivotSideFront ? "front" : "back");
+            telemetry.addData("intake on (LB)", intakeOn);
             telemetry.addData("feeding", feeding);
             telemetry.addData("intake power", "%.2f", intakePower);
             telemetry.addData("feed power", "%.2f", transferPower);
-            telemetry.addData("blocker (RB request)", openBlocker ? "open" : "closed");
+            telemetry.addData("blocker (RT shoot)", openBlocker ? "open" : "closed");
             telemetry.update();
         }
     }

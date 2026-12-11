@@ -6,6 +6,7 @@ import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 
 import org.firstinspires.ftc.teamcode.Robot;
 import org.firstinspires.ftc.teamcode.subsystems.intake.Intake;
+import org.firstinspires.ftc.teamcode.utils.ButtonToggle;
 import org.firstinspires.ftc.teamcode.utils.Globals;
 import org.firstinspires.ftc.teamcode.utils.RunMode;
 
@@ -27,32 +28,33 @@ public class IntakeTester extends LinearOpMode {
 
         telemetry.addLine("Intake Tester: set values in Dashboard > IntakeTester");
         telemetry.addLine("Raw hardware control, no intake logic. Ball counting still runs.");
-        telemetry.addLine("Hold A: motor at +1   hold X: motor at -1   Y: pivot to down angle B: active intake pivot side to front");
+        telemetry.addLine("LB: intake on/off   RB: switch intake side   hold RT: transfer to shooter   hold X: reverse");
         telemetry.update();
+        ButtonToggle intakeOnToggle = new ButtonToggle();
+        ButtonToggle sideToggle = new ButtonToggle();
+        boolean intakeOn = false;
+        intake.overridePivotSide = true;
+        intake.pivotSideFront = true;
         waitForStart();
 
         while (opModeIsActive()) {
             intake.state = Intake.State.TEST;
-            double power = gamepad1.a ? 1 : gamepad1.x ? -1 : MOTOR_POWER;
-            double transferPow = gamepad1.y ? 1 : gamepad1.x ? -1 : TRANSFER_POWER;
+            if (intakeOnToggle.isClicked(gamepad1.left_bumper)) intakeOn = !intakeOn;
+            if (sideToggle.isClicked(gamepad1.right_bumper)) intake.pivotSideFront = !intake.pivotSideFront;
+            boolean shooting = gamepad1.right_trigger > 0.2;
+            double power = gamepad1.x ? -1 : intakeOn ? 1 : MOTOR_POWER;
+            double transferPow = gamepad1.x ? -1 : intakeOn || shooting ? 1 : TRANSFER_POWER;
             intake.intakeMotor.setTargetPower(power);
             intake.transferMotor.setTargetPower(transferPow);
-
-            if(gamepad1.left_bumper)
-            {
-                intake.backPivot.setTargetPos(Intake.backPivotDownPos);
-            }
-            else
-            {
-                intake.backPivot.setTargetPos(Intake.backPivotUpPos);
-
-            }
+            intake.pivotDown(intakeOn);
 
             //intake.pivot.setTargetAngle(pivot);
             if (DRIVE) robot.drivetrain.drive(gamepad1);
 
             robot.update();
 
+            telemetry.addData("intake on (LB)", intakeOn);
+            telemetry.addData("intake side (RB)", intake.pivotSideFront ? "front" : "back");
             telemetry.addData("motor power", "%.2f", power);
             telemetry.addData("transfer power", "%.2f", transferPow);
 
