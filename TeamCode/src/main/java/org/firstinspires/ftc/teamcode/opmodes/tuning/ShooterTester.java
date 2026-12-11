@@ -39,15 +39,6 @@ public class ShooterTester extends LinearOpMode {
     public static double TURRET_DEG = 0;
     //public static boolean BLOCKER_OPEN = false;
     public static boolean POSITION_FRONT_DOWN = true;
-    public static double INTAKE_POWER = 1;
-    public static double TRANSFER_POWER = 0.6;
-    public static double FRONT_DOWN_POS = Intake.intakePivotDownPosition;
-    public static double FRONT_UP_POS = Intake.intakePivotUpPosition;
-    public static double BACK_DOWN_POS = Intake.backPivotDownPos;
-    public static double BACK_UP_POS = Intake.backPivotUpPos;
-    public static double SHOOT_EXTRA_DOWN = Intake.shootPivotExtraDown;
-    public static double BLOCKER_CLOSED_POS = Shooter.latchBlockPos;
-    public static double BLOCKER_OPEN_POS = Shooter.latchOpenPos;
     public static boolean DRIVE = true;
     public static long STOP_BEFORE_LIFT_MS = 500;
 
@@ -80,7 +71,7 @@ public class ShooterTester extends LinearOpMode {
             telemetry.addLine("Gamepad 2 X: toggle blocker for 1 second");
             telemetry.addLine("Gamepad 1 LB: intake on/off   RB: switch intake side");
             telemetry.addLine("Hold RT: shoot   X: reset pose to start");
-            telemetry.addLine("Dashboard INTAKE_POWER sets the roller and TRANSFER_POWER sets the transfer motor.");
+            telemetry.addLine("Intake speeds and positions: Dashboard > Intake (INTAKE_POWER, TRANSFER_POWER, pivot positions). Blocker: Dashboard > Shooter.");
             telemetry.addLine("POSITION_FRONT_DOWN: checked = front intake down, unchecked = back intake down.");
             telemetry.addLine("dpad up: log MADE   dpad down: log MISSED (Logcat tag ShotLog)");
             telemetry.addData("start pose", startPose());
@@ -92,37 +83,15 @@ public class ShooterTester extends LinearOpMode {
         boolean blockerUp = false;
         boolean intakeOn = false;
         long pressedAt = 0;
-        FRONT_DOWN_POS = Intake.intakePivotDownPosition;
-        FRONT_UP_POS = Intake.intakePivotUpPosition;
-        BACK_DOWN_POS = Intake.backPivotDownPos;
-        BACK_UP_POS = Intake.backPivotUpPos;
-        SHOOT_EXTRA_DOWN = Intake.shootPivotExtraDown;
-        BLOCKER_CLOSED_POS = Shooter.latchBlockPos;
-        BLOCKER_OPEN_POS = Shooter.latchOpenPos;
-        double lastFrontDown = FRONT_DOWN_POS, lastFrontUp = FRONT_UP_POS, lastBackDown = BACK_DOWN_POS, lastBackUp = BACK_UP_POS, lastExtraDown = SHOOT_EXTRA_DOWN, lastClosed = BLOCKER_CLOSED_POS, lastOpen = BLOCKER_OPEN_POS;
         while (opModeIsActive()) {
             if (gamepad1.x) robot.drivetrain.setPoseEstimate(startPose());
-            if (FRONT_DOWN_POS != lastFrontDown) Intake.intakePivotDownPosition = FRONT_DOWN_POS;
-            FRONT_DOWN_POS = lastFrontDown = Intake.intakePivotDownPosition;
-            if (FRONT_UP_POS != lastFrontUp) Intake.intakePivotUpPosition = FRONT_UP_POS;
-            FRONT_UP_POS = lastFrontUp = Intake.intakePivotUpPosition;
-            if (BACK_DOWN_POS != lastBackDown) Intake.backPivotDownPos = BACK_DOWN_POS;
-            BACK_DOWN_POS = lastBackDown = Intake.backPivotDownPos;
-            if (BACK_UP_POS != lastBackUp) Intake.backPivotUpPos = BACK_UP_POS;
-            BACK_UP_POS = lastBackUp = Intake.backPivotUpPos;
-            if (SHOOT_EXTRA_DOWN != lastExtraDown) Intake.shootPivotExtraDown = SHOOT_EXTRA_DOWN;
-            SHOOT_EXTRA_DOWN = lastExtraDown = Intake.shootPivotExtraDown;
-            if (BLOCKER_CLOSED_POS != lastClosed) Shooter.latchBlockPos = BLOCKER_CLOSED_POS;
-            BLOCKER_CLOSED_POS = lastClosed = Shooter.latchBlockPos;
-            if (BLOCKER_OPEN_POS != lastOpen) Shooter.latchOpenPos = BLOCKER_OPEN_POS;
-            BLOCKER_OPEN_POS = lastOpen = Shooter.latchOpenPos;
             if (intakeSideToggle.isClicked(gamepad1.right_bumper)) POSITION_FRONT_DOWN = !POSITION_FRONT_DOWN;
             robot.intake.overridePivotSide = true;
             robot.intake.pivotSideFront = POSITION_FRONT_DOWN;
             if (intakeOnToggle.isClicked(gamepad1.left_bumper)) intakeOn = !intakeOn;
             boolean feeding = intakeOn;
-            double intakePower = feeding ? Utils.minMaxClip(INTAKE_POWER, -1, 1) : 0;
-            double transferPower = feeding ? Utils.minMaxClip(TRANSFER_POWER, -1, 1) : 0;
+            double intakePower = feeding ? Utils.minMaxClip(Intake.INTAKE_POWER, -1, 1) : 0;
+            double transferPower = feeding ? Utils.minMaxClip(Intake.TRANSFER_POWER, -1, 1) : 0;
             boolean openBlocker = gamepad1.right_trigger > 0.2;
             long now = System.currentTimeMillis();
             if (!openBlocker) pressedAt = 0;
@@ -145,7 +114,7 @@ public class ShooterTester extends LinearOpMode {
             }
             if (!liftBlocker) blockerUp = false;
             else if (shooter.flywheelBlocker.inPosition()) blockerUp = true;
-            if (openBlocker && blockerUp) robot.intake.feed(Utils.minMaxClip(INTAKE_POWER, -1, 1), Utils.minMaxClip(TRANSFER_POWER, -1, 1));
+            if (openBlocker && blockerUp) robot.intake.feed(Utils.minMaxClip(Intake.INTAKE_POWER, -1, 1), Utils.minMaxClip(Intake.TRANSFER_POWER, -1, 1));
             else if (openBlocker && feeding) robot.intake.feed(intakePower, 0);
             else if (openBlocker) robot.intake.stop();
             else if (feeding) robot.intake.feed(intakePower, transferPower);
@@ -178,7 +147,7 @@ public class ShooterTester extends LinearOpMode {
             telemetry.addData("intake power", "%.2f", intakePower);
             telemetry.addData("transfer power", "%.2f", transferPower);
             telemetry.addData("blocker (RT shoot)", openBlocker ? "open" : "closed");
-            telemetry.addData("blocker closed / open pos", "%.2f / %.2f", BLOCKER_CLOSED_POS, BLOCKER_OPEN_POS);
+            telemetry.addData("blocker closed / open pos", "%.2f / %.2f", Shooter.latchBlockPos, Shooter.latchOpenPos);
             telemetry.update();
         }
     }

@@ -82,6 +82,8 @@ public class Intake {
     public static double transferFeedPower = 1;
     /** Transfer power while the driver holds the nudge button: low enough not to jam balls into the closed blocker. */
     public static double transferNudgePower = 0.4;
+    public static double INTAKE_POWER = 1;
+    public static double TRANSFER_POWER = 0.6;
     // Provisional normalized positions. Tune on the assembled mechanism.
     public static double flowerMechUpPosition = 0.55;
     public static double flowerMechDownPosition = 0.885;
