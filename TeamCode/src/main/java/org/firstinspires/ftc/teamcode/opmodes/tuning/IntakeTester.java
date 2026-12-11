@@ -13,8 +13,13 @@ import org.firstinspires.ftc.teamcode.utils.RunMode;
 @Config
 @TeleOp(name = "Intake Tester", group = "test")
 public class IntakeTester extends LinearOpMode {
-    public static double INTAKE_SPEED = 1;
-    public static double TRANSFER_SPEED = 1;
+    public static boolean POSITION_FRONT_DOWN = true;
+    public static double INTAKE_POWER = 1;
+    public static double TRANSFER_POWER = 1;
+    public static double FRONT_DOWN_POS = Intake.intakePivotDownPosition;
+    public static double FRONT_UP_POS = Intake.intakePivotUpPosition;
+    public static double BACK_DOWN_POS = Intake.backPivotDownPos;
+    public static double BACK_UP_POS = Intake.backPivotUpPos;
     public static boolean DRIVE = true;
 
     @Override
@@ -34,16 +39,20 @@ public class IntakeTester extends LinearOpMode {
         ButtonToggle sideToggle = new ButtonToggle();
         boolean intakeOn = false;
         intake.overridePivotSide = true;
-        intake.pivotSideFront = true;
         waitForStart();
 
         while (opModeIsActive()) {
             intake.state = Intake.State.TEST;
             if (intakeOnToggle.isClicked(gamepad1.left_bumper)) intakeOn = !intakeOn;
-            if (sideToggle.isClicked(gamepad1.right_bumper)) intake.pivotSideFront = !intake.pivotSideFront;
+            if (sideToggle.isClicked(gamepad1.right_bumper)) POSITION_FRONT_DOWN = !POSITION_FRONT_DOWN;
+            intake.pivotSideFront = POSITION_FRONT_DOWN;
+            Intake.intakePivotDownPosition = FRONT_DOWN_POS;
+            Intake.intakePivotUpPosition = FRONT_UP_POS;
+            Intake.backPivotDownPos = BACK_DOWN_POS;
+            Intake.backPivotUpPos = BACK_UP_POS;
             boolean shooting = gamepad1.right_trigger > 0.2;
-            double power = gamepad1.x ? -INTAKE_SPEED : intakeOn ? INTAKE_SPEED : 0;
-            double transferPow = gamepad1.x ? -TRANSFER_SPEED : intakeOn || shooting ? TRANSFER_SPEED : 0;
+            double power = gamepad1.x ? -INTAKE_POWER : intakeOn ? INTAKE_POWER : 0;
+            double transferPow = gamepad1.x ? -TRANSFER_POWER : intakeOn || shooting ? TRANSFER_POWER : 0;
             intake.intakeMotor.setTargetPower(power);
             intake.transferMotor.setTargetPower(transferPow);
             intake.pivotDown(intakeOn);
