@@ -51,7 +51,7 @@ public class Teleop extends LinearOpMode {
         ButtonToggle b1 = new ButtonToggle();
         ButtonToggle y1 = new ButtonToggle();
         ButtonToggle x1 = new ButtonToggle();
-        ButtonToggle outtake1 = new ButtonToggle();
+        ButtonToggle stopShooter1 = new ButtonToggle();
         ButtonToggle lt1 = new ButtonToggle();
         ButtonToggle lt2 = new ButtonToggle();
         ButtonToggle rt1 = new ButtonToggle();
@@ -212,14 +212,15 @@ public class Teleop extends LinearOpMode {
                 gamepad2.rumble(500);
             }
 
-            boolean shootHeld = gamepad1.right_trigger > triggerThresh && !gamepad1.x;
+            boolean reverseHeld = gamepad1.left_trigger > triggerThresh;
+            boolean shootHeld = gamepad1.right_trigger > triggerThresh && !reverseHeld;
             boolean shootReleased = rt1.isReleased(shootHeld);
             boolean closeClicked = b1.isClicked(gamepad1.b);
             boolean midClicked = y1.isClicked(gamepad1.y);
-            boolean farClicked = x1.isClicked(gamepad1.dpad_right); // X is hold-to-outtake
+            boolean farClicked = x1.isClicked(gamepad1.dpad_right);
             boolean pivotSwapClicked = rb1.isClicked(gamepad1.right_bumper);
             boolean secondLeftTriggerClicked = lt2.isClicked(gamepad2.left_trigger > triggerThresh);
-            boolean stopShooterClicked = lt1.isClicked(gamepad1.left_trigger > triggerThresh);
+            boolean stopShooterClicked = stopShooter1.isClicked(gamepad1.x);
             boolean closeHeld = b1.isHeld(gamepad1.b, 500);
             boolean midHeld = y1.isHeld(gamepad1.y, 500);
             boolean farHeld = x1.isHeld(gamepad1.dpad_right, 500);
@@ -335,10 +336,8 @@ public class Teleop extends LinearOpMode {
                 robot.intake.pivotSideFront = !robot.intake.pivotSideFront;
             }
 
-            // Hold X to outtake (rollers and transfer reversed); release stops the intake.
-            // Last before update, so it wins over a shot or intake command this loop.
-            boolean outtakeReleased = outtake1.isReleased(gamepad1.x);
-            if (gamepad1.x) robot.intake.eject();
+            boolean outtakeReleased = lt1.isReleased(reverseHeld);
+            if (reverseHeld) robot.intake.eject();
             else if (outtakeReleased) robot.intake.stop();
 
             robot.update();

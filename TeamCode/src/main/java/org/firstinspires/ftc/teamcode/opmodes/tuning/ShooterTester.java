@@ -71,7 +71,7 @@ public class ShooterTester extends LinearOpMode {
             telemetry.addLine("Dashboard RED_HIVE selects alliance. CELL_SIDE: -1 = -X, 0 = nearest, 1 = +X.");
             telemetry.addLine("Gamepad 2 X: toggle blocker for 1 second");
             telemetry.addLine("Gamepad 1 LB: intake on/off   RB: switch intake side");
-            telemetry.addLine("Hold RT: shoot   hold X: reverse   dpad left: reset pose to start");
+            telemetry.addLine("Hold RT: shoot   hold LT: reverse   dpad left: reset pose to start");
             telemetry.addLine("Intake speeds and positions: Dashboard > Intake, same as teleop and Intake Tester. Blocker: Dashboard > Shooter.");
             telemetry.addLine("POSITION_FRONT_DOWN: checked = front intake down, unchecked = back intake down.");
             telemetry.addLine("dpad up: log MADE   dpad down: log MISSED (Logcat tag ShotLog)");
@@ -93,7 +93,7 @@ public class ShooterTester extends LinearOpMode {
             boolean feeding = intakeOn;
             double intakePower = feeding ? Utils.minMaxClip(Intake.rollerIntakePower, -1, 1) : 0;
             double transferPower = feeding ? Utils.minMaxClip(Intake.transferIntakePower, -1, 1) : 0;
-            boolean reverse = gamepad1.x;
+            boolean reverse = gamepad1.left_trigger > 0.2;
             boolean openBlocker = gamepad1.right_trigger > 0.2 && !reverse;
             long now = System.currentTimeMillis();
             if (!openBlocker) pressedAt = 0;
