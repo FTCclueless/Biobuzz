@@ -84,7 +84,7 @@ public class ShooterTester extends LinearOpMode {
             telemetry.addLine("Dashboard RED_HIVE selects alliance. CELL_SIDE: -1 = -X, 0 = nearest, 1 = +X.");
             telemetry.addLine("Gamepad 2 X: toggle blocker for 1 second");
             telemetry.addLine("Gamepad 1 LB: full / slow intake   B: both intakes up / down");
-            telemetry.addLine("Hold RT: shoot   hold LT: reverse   dpad left: reset pose to start");
+            telemetry.addLine("Hold RB: shoot   hold LT: reverse   dpad left: reset pose to start");
             telemetry.addLine("Intake speeds and positions: Dashboard > Intake, same as teleop and Intake Tester. Blocker: Dashboard > Shooter.");
             telemetry.addLine("dpad up: log MADE   dpad down: log MISSED (Logcat tag ShotLog)");
             telemetry.addData("start pose", startPose());
@@ -111,7 +111,7 @@ public class ShooterTester extends LinearOpMode {
             double intakePower = feeding ? Utils.minMaxClip(Intake.rollerIntakePower, -1, 1) : 0;
             double transferPower = feeding ? Utils.minMaxClip(Intake.transferIntakePower, -1, 1) : 0;
             boolean reverse = gamepad1.left_trigger > 0.2;
-            boolean openBlocker = gamepad1.right_trigger > 0.2 && !reverse;
+            boolean openBlocker = gamepad1.right_bumper && !reverse;
             long now = System.currentTimeMillis();
             if (!openBlocker) pressedAt = 0;
             else if (pressedAt == 0) pressedAt = now;
@@ -166,7 +166,7 @@ public class ShooterTester extends LinearOpMode {
             telemetry.addData("feeding", feeding);
             telemetry.addData("intake power", "%.2f", intakePower);
             telemetry.addData("transfer power", "%.2f", transferPower);
-            telemetry.addData("blocker (RT shoot)", openBlocker ? "open" : "closed");
+            telemetry.addData("blocker (RB shoot)", openBlocker ? "open" : "closed");
             telemetry.addData("blocker closed / open pos", "%.2f / %.2f", Shooter.latchBlockPos, Shooter.latchOpenPos);
             telemetry.update();
         }

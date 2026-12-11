@@ -217,15 +217,15 @@ public class Teleop extends LinearOpMode {
                 resumeIntake = robot.intake.state == Intake.State.INTAKE && !intakeReversed;
             }
             boolean reverseReleased = lt1.isReleased(reverseHeld);
-            boolean shootHeld = gamepad1.right_trigger > triggerThresh && !reverseHeld;
+            boolean shootHeld = gamepad1.right_bumper && !reverseHeld;
             boolean shootReleased = rt1.isReleased(shootHeld);
-            boolean closeClicked = rb1.isClicked(gamepad1.right_bumper);
+            boolean closeClicked = rb1.isClicked(gamepad1.right_trigger > triggerThresh);
             boolean midClicked = y1.isClicked(gamepad1.y);
             boolean farClicked = x1.isClicked(gamepad1.dpad_right);
             boolean pivotSwapClicked = b1.isClicked(gamepad1.b);
             boolean secondLeftTriggerClicked = lt2.isClicked(gamepad2.left_trigger > triggerThresh);
             boolean stopShooterClicked = stopShooter1.isClicked(gamepad1.x);
-            boolean closeHeld = rb1.isHeld(gamepad1.right_bumper, 500);
+            boolean closeHeld = rb1.isHeld(gamepad1.right_trigger > triggerThresh, 500);
             boolean midHeld = y1.isHeld(gamepad1.y, 500);
             boolean farHeld = x1.isHeld(gamepad1.dpad_right, 500);
             Shooter.forceUpdateVelBool = false;
