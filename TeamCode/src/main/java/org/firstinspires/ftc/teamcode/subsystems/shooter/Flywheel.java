@@ -134,6 +134,9 @@ public class Flywheel {
         flywheel = new PriorityMotor(new DcMotorEx[]{motorRaw, motor2}, "flywheel", 3, 5,
                 new double[]{dir, MOTOR_2_OPPOSED ? -dir : dir}, robot.sensors);
 
+        // At full output the power stops changing, so a write the hub missed was never sent again and the wheel
+        // sat short of its target. Must be over 500 ms: the SDK drops a repeat of the same power before that.
+        flywheel.setMaxStaleness(0.55);
         robot.hardwareQueue.addDevice(flywheel);
         rebuildController();
     }

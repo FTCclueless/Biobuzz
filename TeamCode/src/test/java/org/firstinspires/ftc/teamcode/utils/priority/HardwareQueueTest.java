@@ -55,4 +55,17 @@ public class HardwareQueueTest {
         assertEquals(1, a.writes);
         assertEquals(1, b.writes);
     }
+
+    @Test
+    public void aStaleCriticalDeviceIsWrittenAgainThoughNothingChanged() {
+        HardwareQueue q = new HardwareQueue();
+        FakeDevice a = new FakeDevice("a");
+        a.setCritical(true).setMaxStaleness(0.55);
+        q.addDevice(a);
+        q.update();
+        assertEquals("fresh and unchanged", 0, a.writes);
+        a.lastUpdateTime -= 0.6e9;
+        q.update();
+        assertEquals(1, a.writes);
+    }
 }
