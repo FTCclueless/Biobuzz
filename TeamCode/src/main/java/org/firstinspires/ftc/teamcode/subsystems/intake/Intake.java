@@ -267,6 +267,16 @@ public class Intake {
         return reversed ? -1 : 1;
     }
 
+    public String sidesDown() {
+        boolean front = Math.abs(frontPivot.getTargetPos() - intakePivotUpPosition) > 0.01;
+        boolean back = Math.abs(backPivot.getTargetPos() - backPivotUpPos) > 0.01;
+        return front && back ? "both" : front ? "front" : back ? "back" : "none";
+    }
+
+    public String sideMode() {
+        return pivotSide() ? "front" : "back";
+    }
+
     private boolean pivotSide()
     {
         return overridePivotSide && pivotSideFront;
@@ -274,9 +284,8 @@ public class Intake {
 
     public void pivotDown(boolean down)
     {
-        // Intaking takes both sides; the selected side only matters when feeding a shot.
         boolean frontSelected = pivotSide();
-        boolean bothDown = state == State.INTAKE || reversed || state == State.EJECT;
+        boolean bothDown = reversed || state == State.EJECT;
         frontDown = down && (bothDown || frontSelected);
         boolean backDown = down && (bothDown || !frontSelected);
         // Down is the lower servo value on both pivots, so "further down" subtracts.
@@ -411,6 +420,8 @@ public class Intake {
 
     private void updateTelemetry() {
         TelemetryUtil.packet.put("Intake : state", state);
+        TelemetryUtil.packet.put("Intake : sides down", sidesDown());
+        TelemetryUtil.packet.put("Intake : side mode", sideMode());
         //TelemetryUtil.packet.put("Intake : balls", counter.count());
         //TelemetryUtil.packet.put("Intake : full", isFull());
         TelemetryUtil.packet.put("Intake : rejecting", rejecting() ? rejectReason : "no");

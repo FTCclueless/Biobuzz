@@ -52,6 +52,9 @@ public class Shooter {
     /** The real blocker is slower than its servo model: the transfer only starts once it has been open this long. */
     public static long BLOCKER_OPEN_MS = 2000;
     private long blockerOpenedAt = 0; // nanoTime the blocker was last commanded open, 0 = closed
+    public static long TRANSFER_STOP_MS = 500;
+    private long shotPressedAt = 0;
+    private boolean manualShot = false, shotBlockerUp = false;
 
     public static double latchBlockPos = 0.25, latchOpenPos = 0.8;
 
@@ -252,6 +255,14 @@ public class Shooter {
             }
         }
 
+        if (manualShot) {
+            shotSequence();
+        } else {
+            shotPressedAt = 0;
+            shotBlockerUp = false;
+        }
+        manualShot = false;
+
         updateBlockerPulse();
         // Once per loop, after the states: READY closes then reopens the blocker within one loop, so only
         // what's left at the end of the loop is what the servo actually gets.
@@ -328,6 +339,19 @@ public class Shooter {
 
     private void applyBlockerPosition() {
         flywheelBlocker.setTargetPos(blockerClosedNow() ? latchBlockPos : latchOpenPos);
+    }
+
+    public void manualShoot() {
+        manualShot = true;
+    }
+
+    private void shotSequence() {
+        long now = System.currentTimeMillis();
+        if (shotPressedAt == 0) shotPressedAt = now;
+        boolean lift = now - shotPressedAt >= TRANSFER_STOP_MS;
+        setShooterBlocker(!lift);
+        if (lift && flywheelBlocker.inPosition()) shotBlockerUp = true;
+        robot.intake.feed(1, shotBlockerUp ? 1 : 0);
     }
 
     private boolean blockerOpenLongEnough() {

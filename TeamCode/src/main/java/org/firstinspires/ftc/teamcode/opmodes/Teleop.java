@@ -283,8 +283,7 @@ public class Teleop extends LinearOpMode {
                 }
 
                 if (gamepad1.right_bumper) {
-                    robot.shooter.setShooterBlocker(false);
-                    robot.intake.reqShoot(true);
+                    robot.shooter.manualShoot();
                 } else if (shootReleased) {
                     robot.shooter.setShooterBlocker(true);
                     robot.intake.reqOff(true);
@@ -305,12 +304,13 @@ public class Teleop extends LinearOpMode {
                     robot.shooter.reqAim(true);
                 }
 
-                if (shootClicked) {
-                    if (robot.shooter.state == Shooter.State.READY) robot.shooter.reqShoot(true);
+                if (gamepad1.right_bumper) {
+                    robot.shooter.manualShoot();
                 } else if (shootReleased) {
                     // Cancel even if the blocker was still opening when released.
                     robot.shooter.reqShoot(false);
                     robot.shooter.setShooterBlocker(true);
+                    robot.intake.reqOff(true);
                     if (robot.shooter.state == Shooter.State.SHOOT) {
                         robot.shooter.reqStop(true);
                         robot.shooter.reqAim(true);
@@ -362,6 +362,8 @@ public class Teleop extends LinearOpMode {
             telemetry.addData("flywheel position", robot.shooter.flywheel.getRawPosition());
             telemetry.addData("flywheel vel", robot.shooter.flywheel.getRawVelocity());
             telemetry.addData("intake state", robot.intake.state);
+            telemetry.addData("intake sides down", robot.intake.sidesDown());
+            telemetry.addData("intake side mode (LT)", robot.intake.sideMode());
             telemetry.addData("intakeReversed", intakeReversed);
             // The current intake exposes intakeMotor rather than the reference's roller.
             telemetry.addData("intakePower", robot.intake.intakeMotor.getPower());
