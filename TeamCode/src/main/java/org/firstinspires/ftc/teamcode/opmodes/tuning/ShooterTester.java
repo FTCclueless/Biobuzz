@@ -30,17 +30,17 @@ public class ShooterTester extends LinearOpMode {
     public static double START_Y = 0;
     public static double START_HEADING_DEG = 0;
 
-    public static boolean RED_HIVE = true;
+    public static boolean RED_HIVE = false;
     public static int CELL_SIDE = 0; // +1 = +x cell, -1 = -x cell, 0 = whichever is nearer
 
-    public static double FLYWHEEL_VELOCITY = 0;
-    public static double HOOD_LAUNCH_DEG = 45;
-    public static boolean TRACK_HIVE = true;
+    public static double FLYWHEEL_VELOCITY = 460;
+    public static double HOOD_LAUNCH_DEG = 0;
+    public static boolean TRACK_HIVE = false;
     public static double TURRET_DEG = 0;
     //public static boolean BLOCKER_OPEN = false;
     public static boolean POSITION_FRONT_DOWN = true;
     public static double INTAKE_POWER = 1;
-    public static double TRANSFER_POWER = 1;
+    public static double TRANSFER_POWER = 0.6;
     public static double FRONT_DOWN_POS = Intake.intakePivotDownPosition;
     public static double FRONT_UP_POS = Intake.intakePivotUpPosition;
     public static double BACK_DOWN_POS = Intake.backPivotDownPos;
