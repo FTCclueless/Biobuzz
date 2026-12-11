@@ -56,10 +56,10 @@ public class Intake {
     public static double REJECT_POWER = 1.0;
 
     public static double intakePivotUpPosition = 0.35;
-    public static double intakePivotDownPosition = 0.235;
+    public static double intakePivotDownPosition = 0.185;
 
     public static double backPivotUpPos = 0.5;
-    public static double backPivotDownPos = 0.2;
+    public static double backPivotDownPos = 0.15;
     /** Full (4 balls): the next ball stalls the roller and its current jumps. This is the hub's current alert
      *  level at full roller power (scaled down for slower powers); over it for FULL_MS means full. The hub reports
      *  "over" in the bulk read, so checking it costs no loop time. Tune with SHOW_INTAKE_AMPS. */
@@ -70,7 +70,7 @@ public class Intake {
     /** Tuning only: reads the roller amps every loop (an extra hub command, so off in matches). */
     public static boolean SHOW_INTAKE_AMPS = false;
     /** While shooting (FEED), the lowered pivot goes this much further down than its intake down position. */
-    public static double shootPivotExtraDown = 0.05;
+    public static double shootPivotExtraDown = 0;
 
     public static double rollerIntakePower = 1;
     /** Roller power for teleop's intake-only LB stage. */
