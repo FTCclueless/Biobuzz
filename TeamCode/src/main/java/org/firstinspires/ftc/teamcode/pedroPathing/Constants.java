@@ -16,6 +16,8 @@ import com.qualcomm.robotcore.util.RobotLog;
 import com.qualcomm.robotcore.hardware.DcMotorSimple;
 import com.qualcomm.robotcore.hardware.HardwareMap;
 
+import org.firstinspires.ftc.robotcore.external.navigation.DistanceUnit;
+
 import org.firstinspires.ftc.teamcode.sensors.Sensors;
 import org.firstinspires.ftc.teamcode.utils.Globals;
 import org.firstinspires.ftc.teamcode.utils.priority.HardwareQueue;
@@ -38,8 +40,8 @@ public class Constants {
         c.name.set("pinpoint");
         c.xPodDirection.set(GoBildaPinpointDriver.EncoderDirection.FORWARD);
         c.yPodDirection.set(GoBildaPinpointDriver.EncoderDirection.FORWARD);
-        c.xPodOffset.set(5.40625);
-        c.yPodOffset.set(0.0    );
+        c.xPodOffset.set(PodOffsets.X_POD_OFFSET);
+        c.yPodOffset.set(PodOffsets.Y_POD_OFFSET);
         c.podType.set(GoBildaPinpointDriver.GoBildaOdometryPods.goBILDA_4_BAR_POD);
     });
 
@@ -77,6 +79,7 @@ public class Constants {
 
     /** Robot follower: drive writes go through the HardwareQueue. */
     public static Follower create(HardwareMap h, HardwareQueue queue, Sensors sensors) {
+        usePodOffsets();
         // Keep the pose carried over from auto in teleop; zero it everywhere else.
         return create(h, new QueuedMecanum(h, mecanumConfig, queue, sensors),
                 Globals.RUNMODE == RunMode.TELEOP
@@ -87,8 +90,25 @@ public class Constants {
     private static Follower create(HardwareMap h, Mecanum drivetrain, PinpointLocalizer.ResetMode reset) {
         pinpointConfig.resetMode.set(reset);
         PinpointLocalizer localizer = new PinpointLocalizer(h, pinpointConfig);
+        appliedX = pinpointConfig.xPodOffset.get();
+        appliedY = pinpointConfig.yPodOffset.get();
         if (PINPOINT_FAST_I2C) setFastI2c(h);
         return new Follower(localizer, drivetrain, new Foresight(foresightConfig));
+    }
+
+    private static double appliedX = Double.NaN, appliedY = Double.NaN;
+
+    public static void usePodOffsets() {
+        pinpointConfig.xPodOffset.set(PodOffsets.X_POD_OFFSET);
+        pinpointConfig.yPodOffset.set(PodOffsets.Y_POD_OFFSET);
+    }
+
+    public static void updatePodOffsets(GoBildaPinpointDriver pinpoint) {
+        if (PodOffsets.X_POD_OFFSET == appliedX && PodOffsets.Y_POD_OFFSET == appliedY) return;
+        pinpoint.setOffsets(PodOffsets.X_POD_OFFSET, PodOffsets.Y_POD_OFFSET, DistanceUnit.INCH);
+        usePodOffsets();
+        appliedX = PodOffsets.X_POD_OFFSET;
+        appliedY = PodOffsets.Y_POD_OFFSET;
     }
 
     /** The Pinpoint's one bulk read per loop is ~4x faster at 400 kHz than the hub's 100 kHz default. */

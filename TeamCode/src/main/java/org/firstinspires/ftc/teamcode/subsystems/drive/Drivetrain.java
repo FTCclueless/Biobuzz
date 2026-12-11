@@ -55,6 +55,7 @@ public class Drivetrain {
 
     public void update() {
         if (!DRIVETRAIN_ENABLED) follower.stop();
+        Constants.updatePodOffsets(pinpoint);
         follower.update();
         confirmPoseReset();
         publishState();
