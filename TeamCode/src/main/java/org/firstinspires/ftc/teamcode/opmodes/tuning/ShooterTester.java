@@ -71,7 +71,7 @@ public class ShooterTester extends LinearOpMode {
             telemetry.addLine("Gamepad 2 X: toggle blocker for 1 second");
             telemetry.addLine("Gamepad 1 LB: intake on/off   RB: switch intake side");
             telemetry.addLine("Hold RT: shoot   X: reset pose to start");
-            telemetry.addLine("Intake speeds and positions: Dashboard > Intake (INTAKE_POWER, TRANSFER_POWER, pivot positions). Blocker: Dashboard > Shooter.");
+            telemetry.addLine("Intake speeds and positions: Dashboard > Intake, same as teleop and Intake Tester. Blocker: Dashboard > Shooter.");
             telemetry.addLine("POSITION_FRONT_DOWN: checked = front intake down, unchecked = back intake down.");
             telemetry.addLine("dpad up: log MADE   dpad down: log MISSED (Logcat tag ShotLog)");
             telemetry.addData("start pose", startPose());
@@ -90,8 +90,8 @@ public class ShooterTester extends LinearOpMode {
             robot.intake.pivotSideFront = POSITION_FRONT_DOWN;
             if (intakeOnToggle.isClicked(gamepad1.left_bumper)) intakeOn = !intakeOn;
             boolean feeding = intakeOn;
-            double intakePower = feeding ? Utils.minMaxClip(Intake.INTAKE_POWER, -1, 1) : 0;
-            double transferPower = feeding ? Utils.minMaxClip(Intake.TRANSFER_POWER, -1, 1) : 0;
+            double intakePower = feeding ? Utils.minMaxClip(Intake.rollerIntakePower, -1, 1) : 0;
+            double transferPower = feeding ? Utils.minMaxClip(Intake.transferIntakePower, -1, 1) : 0;
             boolean openBlocker = gamepad1.right_trigger > 0.2;
             long now = System.currentTimeMillis();
             if (!openBlocker) pressedAt = 0;
@@ -114,7 +114,7 @@ public class ShooterTester extends LinearOpMode {
             }
             if (!liftBlocker) blockerUp = false;
             else if (shooter.flywheelBlocker.inPosition()) blockerUp = true;
-            if (openBlocker && blockerUp) robot.intake.feed(Utils.minMaxClip(Intake.INTAKE_POWER, -1, 1), Utils.minMaxClip(Intake.TRANSFER_POWER, -1, 1));
+            if (openBlocker && blockerUp) robot.intake.feed(Utils.minMaxClip(Intake.rollerFeedPower, -1, 1), Utils.minMaxClip(Intake.transferFeedPower, -1, 1));
             else if (openBlocker && feeding) robot.intake.feed(intakePower, 0);
             else if (openBlocker) robot.intake.stop();
             else if (feeding) robot.intake.feed(intakePower, transferPower);
