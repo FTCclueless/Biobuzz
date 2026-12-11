@@ -46,6 +46,8 @@ public class ShooterTester extends LinearOpMode {
     public static double BACK_DOWN_POS = Intake.backPivotDownPos;
     public static double BACK_UP_POS = Intake.backPivotUpPos;
     public static double SHOOT_EXTRA_DOWN = Intake.shootPivotExtraDown;
+    public static double BLOCKER_CLOSED_POS = Shooter.latchBlockPos;
+    public static double BLOCKER_OPEN_POS = Shooter.latchOpenPos;
     public static boolean DRIVE = true;
     public static long STOP_BEFORE_LIFT_MS = 500;
 
@@ -97,6 +99,8 @@ public class ShooterTester extends LinearOpMode {
             Intake.backPivotDownPos = BACK_DOWN_POS;
             Intake.backPivotUpPos = BACK_UP_POS;
             Intake.shootPivotExtraDown = SHOOT_EXTRA_DOWN;
+            Shooter.latchBlockPos = BLOCKER_CLOSED_POS;
+            Shooter.latchOpenPos = BLOCKER_OPEN_POS;
             if (intakeSideToggle.isClicked(gamepad1.right_bumper)) POSITION_FRONT_DOWN = !POSITION_FRONT_DOWN;
             robot.intake.overridePivotSide = true;
             robot.intake.pivotSideFront = POSITION_FRONT_DOWN;
@@ -159,6 +163,7 @@ public class ShooterTester extends LinearOpMode {
             telemetry.addData("intake power", "%.2f", intakePower);
             telemetry.addData("transfer power", "%.2f", transferPower);
             telemetry.addData("blocker (RT shoot)", openBlocker ? "open" : "closed");
+            telemetry.addData("blocker closed / open pos", "%.2f / %.2f", BLOCKER_CLOSED_POS, BLOCKER_OPEN_POS);
             telemetry.update();
         }
     }
