@@ -13,8 +13,8 @@ import org.firstinspires.ftc.teamcode.utils.RunMode;
 @Config
 @TeleOp(name = "Intake Tester", group = "test")
 public class IntakeTester extends LinearOpMode {
-    public static double MOTOR_POWER = 0;
-    public static double TRANSFER_POWER = 0;
+    public static double INTAKE_SPEED = 1;
+    public static double TRANSFER_SPEED = 1;
     public static boolean DRIVE = true;
 
     @Override
@@ -42,8 +42,8 @@ public class IntakeTester extends LinearOpMode {
             if (intakeOnToggle.isClicked(gamepad1.left_bumper)) intakeOn = !intakeOn;
             if (sideToggle.isClicked(gamepad1.right_bumper)) intake.pivotSideFront = !intake.pivotSideFront;
             boolean shooting = gamepad1.right_trigger > 0.2;
-            double power = gamepad1.x ? -1 : intakeOn ? 1 : MOTOR_POWER;
-            double transferPow = gamepad1.x ? -1 : intakeOn || shooting ? 1 : TRANSFER_POWER;
+            double power = gamepad1.x ? -INTAKE_SPEED : intakeOn ? INTAKE_SPEED : 0;
+            double transferPow = gamepad1.x ? -TRANSFER_SPEED : intakeOn || shooting ? TRANSFER_SPEED : 0;
             intake.intakeMotor.setTargetPower(power);
             intake.transferMotor.setTargetPower(transferPow);
             intake.pivotDown(intakeOn);

@@ -9,6 +9,7 @@ import com.qualcomm.robotcore.hardware.Servo;
 
 import org.firstinspires.ftc.teamcode.Robot;
 import org.firstinspires.ftc.teamcode.field.BiobuzzField;
+import org.firstinspires.ftc.teamcode.subsystems.intake.Intake;
 import org.firstinspires.ftc.teamcode.utils.Globals;
 import org.firstinspires.ftc.teamcode.utils.LogUtil;
 import org.firstinspires.ftc.teamcode.utils.RunMode;
@@ -351,7 +352,7 @@ public class Shooter {
         boolean lift = now - shotPressedAt >= TRANSFER_STOP_MS;
         setShooterBlocker(!lift);
         if (lift && flywheelBlocker.inPosition()) shotBlockerUp = true;
-        robot.intake.feed(1, shotBlockerUp ? 1 : 0);
+        robot.intake.feed(Intake.rollerFeedPower, shotBlockerUp ? Intake.transferFeedPower : 0);
     }
 
     private boolean blockerOpenLongEnough() {

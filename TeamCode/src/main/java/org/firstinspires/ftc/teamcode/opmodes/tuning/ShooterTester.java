@@ -41,6 +41,8 @@ public class ShooterTester extends LinearOpMode {
     public static double FEED_BACK = 0;
     public static double INTAKE_POWER = 1;
     public static double FEED_POWER = 1;
+    public static double SHOOT_INTAKE_POWER = 1;
+    public static double SHOOT_TRANSFER_POWER = 1;
     public static boolean DRIVE = true;
     public static long STOP_BEFORE_LIFT_MS = 500;
 
@@ -122,7 +124,7 @@ public class ShooterTester extends LinearOpMode {
             }
             if (!liftBlocker) blockerUp = false;
             else if (shooter.flywheelBlocker.inPosition()) blockerUp = true;
-            if (openBlocker && blockerUp) robot.intake.feed(1, 1);
+            if (openBlocker && blockerUp) robot.intake.feed(SHOOT_INTAKE_POWER, SHOOT_TRANSFER_POWER);
             else if (openBlocker && feeding) robot.intake.feed(intakePower, 0);
             else if (openBlocker) robot.intake.stop();
             else if (feeding) robot.intake.feed(intakePower, transferPower);
