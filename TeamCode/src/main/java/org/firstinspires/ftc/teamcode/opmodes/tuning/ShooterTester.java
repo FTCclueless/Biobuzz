@@ -56,6 +56,7 @@ public class ShooterTester extends LinearOpMode {
         }
         Shooter shooter = robot.shooter;
         shooter.setManual(true);
+        robot.intake.transferOnIntake = true;
         ButtonToggle blockerPulse = new ButtonToggle();
         ButtonToggle intakeSideToggle = new ButtonToggle();
         ButtonToggle intakeOnToggle = new ButtonToggle();
@@ -119,7 +120,7 @@ public class ShooterTester extends LinearOpMode {
             else if (openBlocker && blockerUp) robot.intake.feed(Utils.minMaxClip(Intake.rollerFeedPower, -1, 1), Utils.minMaxClip(Intake.transferFeedPower, -1, 1));
             else if (openBlocker && feeding) robot.intake.feed(intakePower, 0);
             else if (openBlocker) robot.intake.stop();
-            else if (feeding) robot.intake.feed(intakePower, transferPower);
+            else if (feeding) robot.intake.intake();
             else robot.intake.stop();
             if (DRIVE) robot.drivetrain.drive(gamepad1);
 
