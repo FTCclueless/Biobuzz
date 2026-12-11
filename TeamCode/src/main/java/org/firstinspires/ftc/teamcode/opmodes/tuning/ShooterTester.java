@@ -38,7 +38,6 @@ public class ShooterTester extends LinearOpMode {
     public static boolean TRACK_HIVE = false;
     public static double TURRET_DEG = 0;
     //public static boolean BLOCKER_OPEN = false;
-    public static boolean POSITION_FRONT_DOWN = true;
     public static boolean DRIVE = true;
     public static long STOP_BEFORE_LIFT_MS = 500;
 
@@ -70,10 +69,9 @@ public class ShooterTester extends LinearOpMode {
             telemetry.addLine("After START, flywheel follows Dashboard FLYWHEEL_VELOCITY (0 stops).");
             telemetry.addLine("Dashboard RED_HIVE selects alliance. CELL_SIDE: -1 = -X, 0 = nearest, 1 = +X.");
             telemetry.addLine("Gamepad 2 X: toggle blocker for 1 second");
-            telemetry.addLine("Gamepad 1 LB: intake on/off   B: switch intake side");
+            telemetry.addLine("Gamepad 1 LB: full / slow intake   B: both intakes up / down");
             telemetry.addLine("Hold RT: shoot   hold LT: reverse   dpad left: reset pose to start");
             telemetry.addLine("Intake speeds and positions: Dashboard > Intake, same as teleop and Intake Tester. Blocker: Dashboard > Shooter.");
-            telemetry.addLine("POSITION_FRONT_DOWN: checked = front intake down, unchecked = back intake down.");
             telemetry.addLine("dpad up: log MADE   dpad down: log MISSED (Logcat tag ShotLog)");
             telemetry.addData("start pose", startPose());
             telemetry.update();
@@ -87,9 +85,7 @@ public class ShooterTester extends LinearOpMode {
         long pressedAt = 0;
         while (opModeIsActive()) {
             if (gamepad1.dpad_left) robot.drivetrain.setPoseEstimate(startPose());
-            if (intakeSideToggle.isClicked(gamepad1.b)) POSITION_FRONT_DOWN = !POSITION_FRONT_DOWN;
-            robot.intake.overridePivotSide = true;
-            robot.intake.pivotSideFront = POSITION_FRONT_DOWN;
+            if (intakeSideToggle.isClicked(gamepad1.b)) robot.intake.pivotsUp = !robot.intake.pivotsUp;
             if (intakeOnToggle.isClicked(gamepad1.left_bumper)) {
                 intakeOn = !intakeOn;
                 lbUsed = true;
@@ -150,7 +146,7 @@ public class ShooterTester extends LinearOpMode {
             telemetry.addData("shots detected", shooter.flywheel.getTotalShots());
             telemetry.addData("battery (V)", "%.2f", battery);
             telemetry.addData("last logged", lastLog);
-            telemetry.addData("intake side", robot.intake.pivotSideFront ? "front" : "back");
+            telemetry.addData("intakes (B)", robot.intake.pivotsUp ? "up" : "down when running");
             telemetry.addData("intake on (LB)", intakeOn);
             telemetry.addData("feeding", feeding);
             telemetry.addData("intake power", "%.2f", intakePower);

@@ -334,11 +334,7 @@ public class Teleop extends LinearOpMode {
                 }
             }
 
-            if ((pivotSwapClicked || secondLeftTriggerClicked)
-                    && !(autoIntakeSide && robot.intake.state == Intake.State.INTAKE)) {
-                robot.intake.overridePivotSide = true;
-                robot.intake.pivotSideFront = !robot.intake.pivotSideFront;
-            }
+            if (pivotSwapClicked || secondLeftTriggerClicked) robot.intake.pivotsUp = !robot.intake.pivotsUp;
 
             if (reverseHeld) robot.intake.eject();
             else if (reverseReleased) {
@@ -364,7 +360,7 @@ public class Teleop extends LinearOpMode {
             telemetry.addData("flywheel vel", robot.shooter.flywheel.getRawVelocity());
             telemetry.addData("intake state", robot.intake.state);
             telemetry.addData("intake sides down", robot.intake.sidesDown());
-            telemetry.addData("intake side mode (B)", robot.intake.sideMode());
+            telemetry.addData("intakes (B)", robot.intake.pivotsUp ? "up" : "down when running");
             telemetry.addData("intakeReversed", intakeReversed);
             // The current intake exposes intakeMotor rather than the reference's roller.
             telemetry.addData("intakePower", robot.intake.intakeMotor.getPower());
