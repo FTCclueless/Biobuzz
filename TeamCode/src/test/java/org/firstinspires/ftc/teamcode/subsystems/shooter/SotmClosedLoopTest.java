@@ -14,7 +14,8 @@ import java.util.Locale;
  * the model and scatter shot to shot. SotmBench has the full sweeps; this keeps the headline numbers honest.
  */
 public class SotmClosedLoopTest {
-    double savedHood, savedOffset;
+    double[] savedHood;
+    double savedOffset;
 
     @Before
     public void setUp() {
@@ -25,7 +26,7 @@ public class SotmClosedLoopTest {
 
     @After
     public void tearDown() {
-        Shooter.hoodSweep = savedHood;
+        SotmSim.restoreHood(savedHood);
         ShotSolver.TURRET_OFFSET_X = savedOffset;
     }
 

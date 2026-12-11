@@ -10,6 +10,7 @@ import com.qualcomm.robotcore.hardware.NormalizedColorSensor;
 import com.qualcomm.robotcore.hardware.NormalizedRGBA;
 import com.qualcomm.robotcore.hardware.Servo;
 
+import org.firstinspires.ftc.robotcore.external.navigation.CurrentUnit;
 import org.firstinspires.ftc.robotcore.external.navigation.DistanceUnit;
 import org.firstinspires.ftc.teamcode.Robot;
 import org.firstinspires.ftc.teamcode.utils.Globals;
@@ -37,6 +38,7 @@ public class Intake {
         INTAKE,
         FEED,
         EJECT,
+        FLOWER,
         TEST
     }
 
@@ -54,13 +56,20 @@ public class Intake {
 
     public static double REJECT_POWER = 1.0;
 
-    public static double intakePivotUpPosition = 0.6;
-    public static double intakePivotDownPosition = 0.4;
+    public static double intakePivotUpPosition = 0.35;
+    public static double intakePivotDownPosition = 0.235;
 
-    public static double backPivotUpPos = 0.7;
+    public static double backPivotUpPos = 0.5;
     public static double backPivotDownPos = 0.2;
-    /** Robot-relative speed in inches per second below which the intake keeps its last side. */
-    public static double AUTO_INTAKE_SIDE_MIN_SPEED = 2.0;
+    /** Full (4 balls): the next ball stalls the roller and its current jumps. This is the hub's current alert
+     *  level at full roller power (scaled down for slower powers); over it for FULL_MS means full. The hub reports
+     *  "over" in the bulk read, so checking it costs no loop time. Tune with SHOW_INTAKE_AMPS. */
+    public static double FULL_CURRENT_AMPS = 5.0;
+    public static long FULL_MS = 150;
+    /** Ignore over-current this long after the roller starts: spin-up draws a spike too. */
+    public static long FULL_IGNORE_START_MS = 400;
+    /** Tuning only: reads the roller amps every loop (an extra hub command, so off in matches). */
+    public static boolean SHOW_INTAKE_AMPS = false;
     /** While shooting (FEED), the lowered pivot goes this much further down than its intake down position. */
     public static double shootPivotExtraDown = 0.05;
 
@@ -75,8 +84,8 @@ public class Intake {
     /** Transfer power while the driver holds the nudge button: low enough not to jam balls into the closed blocker. */
     public static double transferNudgePower = 0.4;
     // Provisional normalized positions. Tune on the assembled mechanism.
-    public static double flowerMechUpPosition = 0.15;
-    public static double flowerMechDownPosition = 0.945;
+    public static double flowerMechUpPosition = 0.55;
+    public static double flowerMechDownPosition = 0.885;
 
     public static double PRESENT_CM = 4.0;
     public static boolean BEAM_ACTIVE_LOW = true;
@@ -103,15 +112,17 @@ public class Intake {
     public State state = State.IDLE;
     public boolean overridePivotSide = true;
     public boolean pivotSideFront = true;
-    public boolean autoIntakeSide = false;
-    private boolean autoPivotFront = true;
     private boolean reversed = false;
+    private final FullDetector fullDetector = new FullDetector();
+    private double alertAmps = Double.NaN; // last current alert written to the hub
     /** Teleop sets this each loop while the nudge button is held; only acts when the transfer would otherwise be off. */
     public boolean nudgeTransfer = false;
     /** INTAKE also runs the transfer forward (teleop's first LB stage). Off = rollers only. */
     public boolean transferOnIntake = false;
     /** INTAKE runs the rollers at rollerSlowIntakePower instead of rollerIntakePower. */
     public boolean slowIntake = false;
+    private Double rollerFeedPowerOverride;
+    private Double transferFeedPowerOverride;
     private int lastDirection = 0;
     /** The entrance sensors are I2C reads every loop and nothing in a match uses them while ball counting is
      *  off, so only the sensor testers turn this on. */
@@ -121,7 +132,10 @@ public class Intake {
     private String rejectReason = "";
     private Side rejectSide = null;
 
-    private boolean flowerDown;
+    private boolean flowerWanted;
+    private boolean flowerCommandedDown;
+    private State afterFlower = State.IDLE;
+    private boolean frontDown;
 
     public Intake(Robot robot) {
         this.robot = robot;
@@ -132,7 +146,7 @@ public class Intake {
 
         transferMotor = new PriorityMotor(
                 new DcMotorEx[]{robot.hardwareMap.get(DcMotorEx.class, TRANSFER_MOTOR)},
-                "transfer", 2, 4, new double[]{1}, robot.sensors);
+                "transfer", 2, 4, new double[]{-1}, robot.sensors);
 
         flowerMechanismServo = new nPriorityServo(
                 new Servo[]{robot.hardwareMap.get(Servo.class, FLOWER_SERVO)},
@@ -165,10 +179,8 @@ public class Intake {
             if (readEntranceSensors) es.read();
             //counter.update(s.ordinal(), es.present, lastDirection, now);
         }
-        boolean intaking = state == State.INTAKE;
-        if (!intaking) flowerDown = false;
-        flowerMechanismServo.setTargetPos(flowerDown ? flowerMechDownPosition : flowerMechUpPosition);
-        checkRejects(now, intaking);
+        checkRejects(now, state == State.INTAKE);
+        if (state != State.INTAKE || reversed) fullDetector.reset(); // the next forward intake starts a new check
 
         int direction = 0;
         switch (state) {
@@ -178,11 +190,11 @@ public class Intake {
                 pivotDown(false);
                 break;
             case INTAKE:
-                direction = runIntake();
+                direction = runIntake(now);
                 break;
             case FEED:
-                intakeMotor.setTargetPower(rollerFeedPower);
-                transferMotor.setTargetPower(transferFeedPower);
+                intakeMotor.setTargetPower(rollerFeedPowerOverride == null ? rollerFeedPower : rollerFeedPowerOverride);
+                transferMotor.setTargetPower(transferFeedPowerOverride == null ? transferFeedPower : transferFeedPowerOverride);
                 pivotDown(true);
                 break;
             case EJECT:
@@ -191,6 +203,24 @@ public class Intake {
 
                 pivotDown(true);
                 direction = -1;
+                break;
+            case FLOWER:
+                intakeMotor.setTargetPower(flowerWanted ? rollerIntakePower : 0);
+                transferMotor.setTargetPower(flowerWanted && transferOnIntake ? transferIntakePower : 0);
+                backPivot.setTargetPos(backPivotUpPos);
+                if (flowerCommandedDown != flowerWanted || !flowerMechanismServo.inPosition()) {
+                    frontPivot.setTargetPos(intakePivotDownPosition);
+                    if (frontPivot.inPosition()) {
+                        flowerMechanismServo.setTargetPos(flowerWanted ? flowerMechDownPosition : flowerMechUpPosition);
+                        flowerCommandedDown = flowerWanted;
+                    }
+                } else {
+                    frontPivot.setTargetPos(intakePivotUpPosition);
+                    if (!flowerWanted && frontPivot.inPosition()) {
+                        state = afterFlower;
+                        afterFlower = State.IDLE;
+                    }
+                }
                 break;
             case TEST:
                 lastDirection = (int) Math.signum(intakeMotor.getPower());
@@ -208,7 +238,7 @@ public class Intake {
         updateTelemetry();
     }
 
-    private int runIntake() {
+    private int runIntake(long now) {
         if (rejecting()) {
             intakeMotor.setTargetPower(-REJECT_POWER);
             transferMotor.setTargetPower(-REJECT_POWER);
@@ -216,16 +246,35 @@ public class Intake {
             pivotDown(true);
             return -1;
         }
-        /*if (isFull()) {
+        double rollerPower = slowIntake ? rollerSlowIntakePower : rollerIntakePower;
+        // Stall current scales with power. Only write the alert when it changes: each write is a hub command.
+        double alert = FULL_CURRENT_AMPS * Math.abs(rollerPower);
+        if (alert != alertAmps) {
+            intakeMotor.motor[0].setCurrentAlert(alert, CurrentUnit.AMPS);
+            alertAmps = alert;
+        }
+        // Full: both sides up and the roller off, or it keeps stalling on the 4th ball. Reverse still works.
+        if (!reversed && fullDetector.update(intakeMotor.motor[0]::isOverCurrent, now)) {
             intakeMotor.setTargetPower(0);
+            transferMotor.setTargetPower(0);
             pivotDown(false);
             return 0;
-        }*/
+        }
         pivotDown(true);
-        intakeMotor.setTargetPower((slowIntake ? rollerSlowIntakePower : rollerIntakePower) * (reversed ? -1 : 1));
+        intakeMotor.setTargetPower(rollerPower * (reversed ? -1 : 1));
         transferMotor.setTargetPower(reversed ? -transferIntakePower : transferOnIntake ? transferIntakePower : 0);
 
         return reversed ? -1 : 1;
+    }
+
+    public String sidesDown() {
+        boolean front = Math.abs(frontPivot.getTargetPos() - intakePivotUpPosition) > 0.01;
+        boolean back = Math.abs(backPivot.getTargetPos() - backPivotUpPos) > 0.01;
+        return front && back ? "both" : front ? "front" : back ? "back" : "none";
+    }
+
+    public String sideMode() {
+        return pivotSide() ? "front" : "back";
     }
 
     private boolean pivotSide()
@@ -235,16 +284,9 @@ public class Intake {
 
     public void pivotDown(boolean down)
     {
-        boolean selectByMotion = down && autoIntakeSide && state == State.INTAKE;
-        if (selectByMotion) {
-            double forwardSpeed = Globals.ROBOT_VELOCITY.x;
-            if (Math.abs(forwardSpeed) > AUTO_INTAKE_SIDE_MIN_SPEED) {
-                autoPivotFront = forwardSpeed > 0;
-            }
-        }
-        boolean frontSelected = selectByMotion ? autoPivotFront : pivotSide();
-        boolean bothDown = !selectByMotion && (reversed || state == State.EJECT);
-        boolean frontDown = down && (bothDown || frontSelected);
+        boolean frontSelected = pivotSide();
+        boolean bothDown = reversed || state == State.EJECT;
+        frontDown = down && (bothDown || frontSelected);
         boolean backDown = down && (bothDown || !frontSelected);
         // Down is the lower servo value on both pivots, so "further down" subtracts.
         double extra = state == State.FEED ? shootPivotExtraDown : 0;
@@ -294,22 +336,61 @@ public class Intake {
         return (Globals.isRed && c == BallColor.BLUE) || (!Globals.isRed && c == BallColor.RED);
     }
 
-    public void intake() {
-        if (state != State.INTAKE) flowerDown = false;
-        state = State.INTAKE;
+    public void intake() { go(State.INTAKE); }
+
+    public void feed() {
+        rollerFeedPowerOverride = null;
+        transferFeedPowerOverride = null;
+        go(State.FEED);
     }
 
-    public void feed() { state = State.FEED; }
+    public void feed(double rollerPower, double transferPower) {
+        rollerFeedPowerOverride = rollerPower;
+        transferFeedPowerOverride = transferPower;
+        go(State.FEED);
+    }
 
-    public void eject() { state = State.EJECT; }
+    public void eject() { go(State.EJECT); }
 
-    public void stop() { state = State.IDLE; }
+    public void stop() { go(State.IDLE); }
+
+    private void go(State next) {
+        if (flowerOut()) {
+            flowerWanted = false;
+            afterFlower = next;
+            state = State.FLOWER;
+        } else {
+            state = next;
+        }
+    }
+
+    private boolean flowerOut() {
+        return flowerCommandedDown || (state == State.FLOWER && !flowerMechanismServo.inPosition());
+    }
+
+    public void enterFlower() {
+        flowerWanted = true;
+        afterFlower = State.IDLE;
+        state = State.FLOWER;
+    }
+
+    public void leaveFlower() {
+        if (state != State.FLOWER && !flowerOut()) return;
+        flowerWanted = false;
+        afterFlower = State.IDLE;
+        state = State.FLOWER;
+    }
 
     public void toggleFlower() {
-        if (state == State.INTAKE) flowerDown = !flowerDown;
+        if (isFlowerDown()) leaveFlower(); else enterFlower();
     }
 
-    public boolean isFlowerDown() { return state == State.INTAKE && flowerDown; }
+    public boolean isFlowerDown() { return state == State.FLOWER && flowerWanted; }
+
+    public boolean flowerBusy() {
+        return state == State.FLOWER && (flowerCommandedDown != flowerWanted
+                || !flowerMechanismServo.inPosition() || !frontPivot.inPosition());
+    }
 
     /*public int getBallCount() { return counter.count(); }
 
@@ -339,13 +420,37 @@ public class Intake {
 
     private void updateTelemetry() {
         TelemetryUtil.packet.put("Intake : state", state);
+        TelemetryUtil.packet.put("Intake : sides down", sidesDown());
+        TelemetryUtil.packet.put("Intake : side mode", sideMode());
         //TelemetryUtil.packet.put("Intake : balls", counter.count());
         //TelemetryUtil.packet.put("Intake : full", isFull());
         TelemetryUtil.packet.put("Intake : rejecting", rejecting() ? rejectReason : "no");
+        TelemetryUtil.packet.put("Intake : full", fullDetector.full);
+        TelemetryUtil.packet.put("Intake : over current", fullDetector.lastOver);
+        if (SHOW_INTAKE_AMPS) TelemetryUtil.packet.put("Intake : amps", intakeMotor.getCurrent());
         TelemetryUtil.packet.put("Intake : reversed", reversed);
         TelemetryUtil.packet.put("Intake : flower target", flowerMechanismServo.getTargetPos());
         LogUtil.intakeState.set(state.toString());
         LogUtil.intakeReversed.set(reversed);
+    }
+
+    /** Latches full when the roller stays over its current alert. Pure (time and flag passed in) so it unit-tests. */
+    static final class FullDetector {
+        boolean full = false;
+        boolean lastOver = false;
+        private long startMs = -1, overSince = -1;
+
+        /** Roller stopped or reversed: the next update starts a new check. */
+        void reset() { startMs = -1; overSince = -1; }
+
+        boolean update(java.util.function.BooleanSupplier overCurrent, long now) {
+            if (startMs < 0) { startMs = now; full = false; }
+            if (full) return true;
+            lastOver = overCurrent.getAsBoolean();
+            if (now - startMs < FULL_IGNORE_START_MS || !lastOver) { overSince = -1; return false; }
+            if (overSince < 0) overSince = now;
+            return full = now - overSince >= FULL_MS;
+        }
     }
 
     private static final class EntranceSensor {

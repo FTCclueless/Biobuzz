@@ -4,26 +4,32 @@ import com.acmerobotics.dashboard.FtcDashboard;
 import com.acmerobotics.dashboard.telemetry.TelemetryPacket;
 import com.pedropathing.follower.Follower;
 import com.pedropathing.math.Pose;
+import com.qualcomm.hardware.gobilda.GoBildaPinpointDriver;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import org.firstinspires.ftc.teamcode.pedroPathing.Constants;
+import org.firstinspires.ftc.teamcode.pedroPathing.PodOffsets;
 import org.firstinspires.ftc.teamcode.utils.DashboardUtil;
 import org.firstinspires.ftc.teamcode.utils.Pose2d;
 
 @TeleOp(group = "1")
 public class LocalizationTest extends OpMode {
     private Follower follower;
+    private GoBildaPinpointDriver pinpoint;
     private final Pose startPose = new Pose(0, 0, 0);
     public double loops = 0, lastLoop = 0, loopTime = 0;
 
     @Override
     public void init() {
+        Constants.usePodOffsets();
         follower = Constants.create(hardwareMap);
         follower.setPose(startPose);
+        pinpoint = hardwareMap.get(GoBildaPinpointDriver.class, Constants.pinpointConfig.name.get());
     }
 
     @Override
     public void init_loop() {
+        Constants.updatePodOffsets(pinpoint);
         follower.update();
         updatePoseTelemetry();
         telemetry.update();
@@ -34,6 +40,7 @@ public class LocalizationTest extends OpMode {
         telemetry.addData("Pinpoint X (in)", pose.x());
         telemetry.addData("Pinpoint Y (in)", pose.y());
         telemetry.addData("Pinpoint Heading (deg)", Math.toDegrees(pose.heading()));
+        telemetry.addData("Pod offsets x / y (in)", "%.3f / %.3f", PodOffsets.X_POD_OFFSET, PodOffsets.Y_POD_OFFSET);
         // Keep the field drawing and dashboard values in the same packet.
         TelemetryPacket packet = new TelemetryPacket();
         packet.put("Pinpoint X (in)", pose.x());
@@ -59,6 +66,7 @@ public class LocalizationTest extends OpMode {
         }
 
         follower.manual(-gamepad1.left_stick_y, -gamepad1.left_stick_x, -gamepad1.right_stick_x); // +strafe = left, +turn = CCW
+        Constants.updatePodOffsets(pinpoint);
         follower.update();
         telemetry.addData("Loop Time Hz", 1000/loopTime);
         telemetry.addData("Mode", follower.mode());

@@ -58,6 +58,7 @@ public class Teleop extends LinearOpMode {
         ButtonToggle back1 = new ButtonToggle();
         ButtonToggle up1 = new ButtonToggle();
         ButtonToggle flowerToggle = new ButtonToggle();
+        ButtonToggle flowerLeave = new ButtonToggle();
 
         ButtonToggle a2 = new ButtonToggle();
         ButtonToggle b2 = new ButtonToggle();
@@ -120,23 +121,22 @@ public class Teleop extends LinearOpMode {
             }
             robot.drivetrain.drive(gamepad1);
             boolean autoIntakeSide = AUTO_INTAKE_SIDE;
-            robot.intake.autoIntakeSide = autoIntakeSide;
             if (autoIntakeSide && robot.intake.state == Intake.State.INTAKE && intakeReversed) {
                 intakeReversed = false;
                 robot.intake.setRollerDirection(false);
             }
 
-            // INTAKE: same gamepad1 controls as the reference Teleop.
-            // LB flips between intake + transfer (full speed) and intake only (slower, no transfer). No off
-            // stage: X (outtake) or a shot stops it. Not intaking forward (off, shot, outtake, reverse) starts at the first.
             if (lb1.isClicked(gamepad1.left_bumper)) {
                 boolean intakingForward = robot.intake.state == Intake.State.INTAKE && !intakeReversed;
-                boolean withTransfer = !intakingForward || !robot.intake.transferOnIntake;
-                robot.intake.transferOnIntake = withTransfer;
-                robot.intake.slowIntake = !withTransfer;
-                robot.intake.reqIntake(true);
-                intakeReversed = false;
-                robot.intake.setRollerDirection(intakeReversed);
+                if (intakingForward) {
+                    robot.intake.reqOff(true);
+                } else {
+                    robot.intake.transferOnIntake = true;
+                    robot.intake.slowIntake = false;
+                    robot.intake.reqIntake(true);
+                    intakeReversed = false;
+                    robot.intake.setRollerDirection(intakeReversed);
+                }
             }
 
             if (a1.isClicked(gamepad1.a && !gamepad1.start) && !autoIntakeSide) {
@@ -151,7 +151,11 @@ public class Teleop extends LinearOpMode {
             robot.intake.nudgeTransfer = gamepad1.right_stick_button;
 
             if (flowerToggle.isClicked(gamepad1.dpad_down)) {
-                robot.intake.toggleFlower();
+                robot.intake.enterFlower();
+            }
+
+            if (flowerLeave.isClicked(gamepad1.dpad_up)) {
+                robot.intake.leaveFlower();
             }
 
             // SHOOTER
@@ -210,20 +214,19 @@ public class Teleop extends LinearOpMode {
                 gamepad2.rumble(500);
             }
 
-            boolean shootClicked = rb1.isClicked(gamepad1.right_bumper);
-            boolean shootReleased = rb1.isReleased(gamepad1.right_bumper);
+            boolean shootHeld = gamepad1.right_trigger > triggerThresh;
+            boolean shootReleased = rt1.isReleased(shootHeld);
             boolean closeClicked = b1.isClicked(gamepad1.b);
             boolean midClicked = y1.isClicked(gamepad1.y);
             boolean farClicked = x1.isClicked(gamepad1.dpad_right); // X is hold-to-outtake
-            boolean pivotSwapClicked = lt1.isClicked(gamepad1.left_trigger > triggerThresh); // left trigger: swap pivot side
+            boolean pivotSwapClicked = rb1.isClicked(gamepad1.right_bumper);
             boolean secondLeftTriggerClicked = lt2.isClicked(gamepad2.left_trigger > triggerThresh);
-            boolean stopShooterClicked = rt1.isClicked(gamepad1.right_trigger > triggerThresh); // right trigger: flywheel off / stop aiming
+            boolean stopShooterClicked = lt1.isClicked(gamepad1.left_trigger > triggerThresh);
             boolean closeHeld = b1.isHeld(gamepad1.b, 500);
             boolean midHeld = y1.isHeld(gamepad1.y, 500);
             boolean farHeld = x1.isHeld(gamepad1.dpad_right, 500);
             Shooter.forceUpdateVelBool = false;
 
-            // Fixed-shot preset, from either mode. Shoot with right bumper as in manual; press again for off.
             if (up1.isClicked(gamepad1.dpad_left)) {
                 boolean presetOn = robot.shooter.state == Shooter.State.TEST
                         && robot.shooter.flywheel.getTargetVelocity() == PRESET_FLYWHEEL;
@@ -278,9 +281,8 @@ public class Teleop extends LinearOpMode {
                     atSpeedRumble = false;
                 }
 
-                if (gamepad1.right_bumper) {
-                    robot.shooter.setShooterBlocker(false);
-                    robot.intake.reqShoot(true);
+                if (shootHeld) {
+                    robot.shooter.manualShoot();
                 } else if (shootReleased) {
                     robot.shooter.setShooterBlocker(true);
                     robot.intake.reqOff(true);
@@ -301,12 +303,13 @@ public class Teleop extends LinearOpMode {
                     robot.shooter.reqAim(true);
                 }
 
-                if (shootClicked) {
-                    if (robot.shooter.state == Shooter.State.READY) robot.shooter.reqShoot(true);
+                if (shootHeld) {
+                    robot.shooter.manualShoot();
                 } else if (shootReleased) {
                     // Cancel even if the blocker was still opening when released.
                     robot.shooter.reqShoot(false);
                     robot.shooter.setShooterBlocker(true);
+                    robot.intake.reqOff(true);
                     if (robot.shooter.state == Shooter.State.SHOOT) {
                         robot.shooter.reqStop(true);
                         robot.shooter.reqAim(true);
@@ -328,7 +331,6 @@ public class Teleop extends LinearOpMode {
                 }
             }
 
-            // Each press switches the selected side (gp1 left trigger, gp2 left trigger); holding does not repeat.
             if ((pivotSwapClicked || secondLeftTriggerClicked)
                     && !(autoIntakeSide && robot.intake.state == Intake.State.INTAKE)) {
                 robot.intake.overridePivotSide = true;
@@ -358,6 +360,8 @@ public class Teleop extends LinearOpMode {
             telemetry.addData("flywheel position", robot.shooter.flywheel.getRawPosition());
             telemetry.addData("flywheel vel", robot.shooter.flywheel.getRawVelocity());
             telemetry.addData("intake state", robot.intake.state);
+            telemetry.addData("intake sides down", robot.intake.sidesDown());
+            telemetry.addData("intake side mode (RB)", robot.intake.sideMode());
             telemetry.addData("intakeReversed", intakeReversed);
             // The current intake exposes intakeMotor rather than the reference's roller.
             telemetry.addData("intakePower", robot.intake.intakeMotor.getPower());

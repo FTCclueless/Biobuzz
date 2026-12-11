@@ -281,7 +281,7 @@ public class SotmBench {
         if (mode.equals("tune")) { if (args.length > 3) SEEDS = Integer.parseInt(args[3]); tune(args[1], args[2]); return; }
         if (args.length > 1) SEEDS = Integer.parseInt(args[1]);
         ShotSolver.TURRET_OFFSET_X = -4;
-        double savedHood = SotmSim.centreHood();
+        double[] savedHood = SotmSim.centreHood();
         try {
             switch (mode) {
                 case "compare": compare(); break;
@@ -329,7 +329,7 @@ public class SotmBench {
                 default: throw new IllegalArgumentException(mode);
             }
         } finally {
-            Shooter.hoodSweep = savedHood;
+            SotmSim.restoreHood(savedHood);
         }
     }
 

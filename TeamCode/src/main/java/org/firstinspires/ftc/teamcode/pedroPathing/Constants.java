@@ -16,6 +16,8 @@ import com.qualcomm.robotcore.util.RobotLog;
 import com.qualcomm.robotcore.hardware.DcMotorSimple;
 import com.qualcomm.robotcore.hardware.HardwareMap;
 
+import org.firstinspires.ftc.robotcore.external.navigation.DistanceUnit;
+
 import org.firstinspires.ftc.teamcode.sensors.Sensors;
 import org.firstinspires.ftc.teamcode.utils.Globals;
 import org.firstinspires.ftc.teamcode.utils.priority.HardwareQueue;
@@ -38,34 +40,34 @@ public class Constants {
         c.name.set("pinpoint");
         c.xPodDirection.set(GoBildaPinpointDriver.EncoderDirection.FORWARD);
         c.yPodDirection.set(GoBildaPinpointDriver.EncoderDirection.FORWARD);
-        c.xPodOffset.set(5.67);
-        c.yPodOffset.set(0.0);
+        c.xPodOffset.set(PodOffsets.X_POD_OFFSET);
+        c.yPodOffset.set(PodOffsets.Y_POD_OFFSET);
         c.podType.set(GoBildaPinpointDriver.GoBildaOdometryPods.goBILDA_4_BAR_POD);
     });
 
     public static ForesightConfig foresightConfig = new ForesightConfig(
             c -> {
-                Controller primaryTranslationalForward = Controller.proportional(0.2488132775871428);
-                Controller secondaryTranslationalForward = Controller.proportional(0.09192985765522656);
-                Controller primaryTranslationalLateral = Controller.proportional(0.3933395931844317);
-                Controller secondaryTranslationalLateral = Controller.proportional(0.14532846945414796);
+                Controller primaryTranslationalForward = Controller.proportional(0.3052307307425104);
+                Controller secondaryTranslationalForward = Controller.proportional(0.11277459909402249);
+                Controller primaryTranslationalLateral = Controller.proportional(0.43369085408147373);
+                Controller secondaryTranslationalLateral = Controller.proportional(0.16023718215005622);
 
                 c.forwardTranslational.set(Controller.piecewise(secondaryTranslationalForward).put(2.5, primaryTranslationalForward));
                 c.strafeTranslational.set(Controller.piecewise(secondaryTranslationalLateral).put(2.5, primaryTranslationalLateral));
 
-                c.coast.set(Controller.proportionalFeedforward(0.012218102822423109));
-                c.brake.set(Controller.proportionalFeedforward(0.010385387399059642));
+                c.coast.set(Controller.proportionalFeedforward(0.01186662152159426));
+                c.brake.set(Controller.proportionalFeedforward(0.01008662829335512));
 
-                c.headingFeedback.set(Controller.proportional(4.160062788277549));
-                c.headingBrakeCoefficients.set(Vector2D.cartesian(0.0429748151459226, 0.006620055070319795));
+                c.headingFeedback.set(Controller.proportional(4.921930796546129));
+                c.headingBrakeCoefficients.set(Vector2D.cartesian(0.053145553872319874, 0.005458611109023557));
 
-                c.linearBrakeCoefficients.set(Matrix.diag(0.07341984794255606, 0.0312803504972456));
-                c.quadraticBrakeCoefficients.set(Matrix.diag(0.0015587374537178818, 0.0023187603403183707));
+                c.linearBrakeCoefficients.set(Matrix.diag(0.08397696223125746, 0.07984730611278196));
+                c.quadraticBrakeCoefficients.set(Matrix.diag(0.002252105524992177, 0.0017067081123774714));
 
-                c.maxAchievableForwardVelocity.set(81.48094428603838);
-                c.maxAchievableStrafeVelocity.set(68.58553802709417);
-                c.naturalForwardDeceleration.set(36.27108691045682);
-                c.naturalStrafeDeceleration.set(60.97113817838488);
+                c.maxAchievableForwardVelocity.set(78.67067193006567);
+                c.maxAchievableStrafeVelocity.set(67.51731719694854);
+                c.naturalForwardDeceleration.set(32.967444564688904);
+                c.naturalStrafeDeceleration.set(65.5568365043544);
             }
     );
 
@@ -77,6 +79,7 @@ public class Constants {
 
     /** Robot follower: drive writes go through the HardwareQueue. */
     public static Follower create(HardwareMap h, HardwareQueue queue, Sensors sensors) {
+        usePodOffsets();
         // Keep the pose carried over from auto in teleop; zero it everywhere else.
         return create(h, new QueuedMecanum(h, mecanumConfig, queue, sensors),
                 Globals.RUNMODE == RunMode.TELEOP
@@ -87,8 +90,25 @@ public class Constants {
     private static Follower create(HardwareMap h, Mecanum drivetrain, PinpointLocalizer.ResetMode reset) {
         pinpointConfig.resetMode.set(reset);
         PinpointLocalizer localizer = new PinpointLocalizer(h, pinpointConfig);
+        appliedX = pinpointConfig.xPodOffset.get();
+        appliedY = pinpointConfig.yPodOffset.get();
         if (PINPOINT_FAST_I2C) setFastI2c(h);
         return new Follower(localizer, drivetrain, new Foresight(foresightConfig));
+    }
+
+    private static double appliedX = Double.NaN, appliedY = Double.NaN;
+
+    public static void usePodOffsets() {
+        pinpointConfig.xPodOffset.set(PodOffsets.X_POD_OFFSET);
+        pinpointConfig.yPodOffset.set(PodOffsets.Y_POD_OFFSET);
+    }
+
+    public static void updatePodOffsets(GoBildaPinpointDriver pinpoint) {
+        if (PodOffsets.X_POD_OFFSET == appliedX && PodOffsets.Y_POD_OFFSET == appliedY) return;
+        pinpoint.setOffsets(PodOffsets.X_POD_OFFSET, PodOffsets.Y_POD_OFFSET, DistanceUnit.INCH);
+        usePodOffsets();
+        appliedX = PodOffsets.X_POD_OFFSET;
+        appliedY = PodOffsets.Y_POD_OFFSET;
     }
 
     /** The Pinpoint's one bulk read per loop is ~4x faster at 400 kHz than the hub's 100 kHz default. */

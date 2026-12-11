@@ -9,6 +9,7 @@ import com.qualcomm.robotcore.hardware.Servo;
 
 import org.firstinspires.ftc.teamcode.Robot;
 import org.firstinspires.ftc.teamcode.field.BiobuzzField;
+import org.firstinspires.ftc.teamcode.subsystems.intake.Intake;
 import org.firstinspires.ftc.teamcode.utils.Globals;
 import org.firstinspires.ftc.teamcode.utils.LogUtil;
 import org.firstinspires.ftc.teamcode.utils.RunMode;
@@ -49,8 +50,14 @@ public class Shooter {
     private boolean blockerClosed = true;
     private boolean pulseBlockerClosed;
     private long blockerPulseUntilNanos;
+    /** The real blocker is slower than its servo model: the transfer only starts once it has been open this long. */
+    public static long BLOCKER_OPEN_MS = 2000;
+    private long blockerOpenedAt = 0; // nanoTime the blocker was last commanded open, 0 = closed
+    public static long TRANSFER_STOP_MS = 500;
+    private long shotPressedAt = 0;
+    private boolean manualShot = false, shotBlockerUp = false;
 
-    public static double latchBlockPos = 0.164, latchOpenPos = 0.604;
+    public static double latchBlockPos = 0.24, latchOpenPos = 0.8;
 
     public Vector3 ballTarget;
     public Vector3 targetOverride = null;
@@ -98,7 +105,7 @@ public class Shooter {
         hood = new nPriorityServo(
             new Servo[]{robot.hardwareMap.get(Servo.class, "hood")},
             "hood", nPriorityServo.ServoType.AXON_MINI,
-            0, 1, 0.22,
+            0, 1, 0.135,
             new boolean[] {false},
             6, 7
         );
@@ -181,7 +188,7 @@ public class Shooter {
 
                 if (shootRequest && !hiveHold() /* && (isRobotInZone(0,0,-72,72,-72,-72) || isRobotInZone(48,0,72,24,72,-24)) */) {
                     setShooterBlocker(false);
-                    if (blockerPulseUntilNanos == 0 && flywheelBlocker.inPosition()) {
+                    if (blockerPulseUntilNanos == 0 && flywheelBlocker.inPosition() && blockerOpenLongEnough()) {
                         state = State.SHOOT;
                         robot.intake.reqShoot(true);
                     }
@@ -189,7 +196,7 @@ public class Shooter {
 
                 if (autoShootIfInZone && !hiveHold() && isRobotInZone() && Math.hypot(ROBOT_GLOBAL_VELOCITY.x, ROBOT_GLOBAL_VELOCITY.y) < SOTMThreshold) {
                     setShooterBlocker(false);
-                    if (blockerPulseUntilNanos == 0 && flywheelBlocker.inPosition()) {
+                    if (blockerPulseUntilNanos == 0 && flywheelBlocker.inPosition() && blockerOpenLongEnough()) {
                         state = State.SHOOT;
                         robot.intake.reqShoot(true);
                     }
@@ -249,7 +256,19 @@ public class Shooter {
             }
         }
 
+        if (manualShot) {
+            shotSequence();
+        } else {
+            shotPressedAt = 0;
+            shotBlockerUp = false;
+        }
+        manualShot = false;
+
         updateBlockerPulse();
+        // Once per loop, after the states: READY closes then reopens the blocker within one loop, so only
+        // what's left at the end of the loop is what the servo actually gets.
+        if (blockerClosedNow()) blockerOpenedAt = 0;
+        else if (blockerOpenedAt == 0) blockerOpenedAt = System.nanoTime();
         flywheel.update();
         logShot(); // every state: ShooterTester's calibration session runs in TEST
         if (turretKilled) turret.setTargetAngle(0); // after the states, so nothing re-aims it this loop
@@ -321,6 +340,23 @@ public class Shooter {
 
     private void applyBlockerPosition() {
         flywheelBlocker.setTargetPos(blockerClosedNow() ? latchBlockPos : latchOpenPos);
+    }
+
+    public void manualShoot() {
+        manualShot = true;
+    }
+
+    private void shotSequence() {
+        long now = System.currentTimeMillis();
+        if (shotPressedAt == 0) shotPressedAt = now;
+        boolean lift = now - shotPressedAt >= TRANSFER_STOP_MS;
+        setShooterBlocker(!lift);
+        if (lift && flywheelBlocker.inPosition()) shotBlockerUp = true;
+        robot.intake.feed(Intake.rollerFeedPower, shotBlockerUp ? Intake.transferFeedPower : 0);
+    }
+
+    private boolean blockerOpenLongEnough() {
+        return blockerOpenedAt != 0 && System.nanoTime() - blockerOpenedAt >= BLOCKER_OPEN_MS * 1_000_000L;
     }
 
     private boolean blockerClosedNow() { return blockerPulseUntilNanos != 0 ? pulseBlockerClosed : blockerClosed; }
