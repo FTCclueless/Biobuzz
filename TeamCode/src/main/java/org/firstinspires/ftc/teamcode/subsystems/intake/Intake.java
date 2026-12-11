@@ -57,9 +57,9 @@ public class Intake {
     public static double REJECT_POWER = 1.0;
 
     public static double intakePivotUpPosition = 0.35;
-    public static double intakePivotDownPosition = 0.25;
+    public static double intakePivotDownPosition = 0.235;
 
-    public static double backPivotUpPos = 0.6;
+    public static double backPivotUpPos = 0.5;
     public static double backPivotDownPos = 0.2;
     /** Full (4 balls): the next ball stalls the roller and its current jumps. This is the hub's current alert
      *  level at full roller power (scaled down for slower powers); over it for FULL_MS means full. The hub reports

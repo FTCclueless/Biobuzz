@@ -40,16 +40,25 @@ public class IntakeTester extends LinearOpMode {
         boolean intakeOn = false;
         intake.overridePivotSide = true;
         waitForStart();
+        FRONT_DOWN_POS = Intake.intakePivotDownPosition;
+        FRONT_UP_POS = Intake.intakePivotUpPosition;
+        BACK_DOWN_POS = Intake.backPivotDownPos;
+        BACK_UP_POS = Intake.backPivotUpPos;
+        double lastFrontDown = FRONT_DOWN_POS, lastFrontUp = FRONT_UP_POS, lastBackDown = BACK_DOWN_POS, lastBackUp = BACK_UP_POS;
 
         while (opModeIsActive()) {
             intake.state = Intake.State.TEST;
             if (intakeOnToggle.isClicked(gamepad1.left_bumper)) intakeOn = !intakeOn;
             if (sideToggle.isClicked(gamepad1.right_bumper)) POSITION_FRONT_DOWN = !POSITION_FRONT_DOWN;
             intake.pivotSideFront = POSITION_FRONT_DOWN;
-            Intake.intakePivotDownPosition = FRONT_DOWN_POS;
-            Intake.intakePivotUpPosition = FRONT_UP_POS;
-            Intake.backPivotDownPos = BACK_DOWN_POS;
-            Intake.backPivotUpPos = BACK_UP_POS;
+            if (FRONT_DOWN_POS != lastFrontDown) Intake.intakePivotDownPosition = FRONT_DOWN_POS;
+            FRONT_DOWN_POS = lastFrontDown = Intake.intakePivotDownPosition;
+            if (FRONT_UP_POS != lastFrontUp) Intake.intakePivotUpPosition = FRONT_UP_POS;
+            FRONT_UP_POS = lastFrontUp = Intake.intakePivotUpPosition;
+            if (BACK_DOWN_POS != lastBackDown) Intake.backPivotDownPos = BACK_DOWN_POS;
+            BACK_DOWN_POS = lastBackDown = Intake.backPivotDownPos;
+            if (BACK_UP_POS != lastBackUp) Intake.backPivotUpPos = BACK_UP_POS;
+            BACK_UP_POS = lastBackUp = Intake.backPivotUpPos;
             boolean shooting = gamepad1.right_trigger > 0.2;
             double power = gamepad1.x ? -INTAKE_POWER : intakeOn ? INTAKE_POWER : 0;
             double transferPow = gamepad1.x ? -TRANSFER_POWER : intakeOn || shooting ? TRANSFER_POWER : 0;
