@@ -71,6 +71,8 @@ public class Intake {
     public static boolean SHOW_INTAKE_AMPS = false;
 
     public static double rollerIntakePower = 1;
+    /** Roller power for teleop's intake-only LB stage. */
+    public static double rollerSlowIntakePower = 0.3;
     public static double rollerFeedPower = 1;
     /** Transfer while intaking (LB stage 1). It stalls against the closed blocker, and a stalled motor's
      *  current scales with power: at 1.0 this sagged the battery to ~9 V and starved the flywheel. */
@@ -116,6 +118,8 @@ public class Intake {
     public boolean nudgeTransfer = false;
     /** INTAKE also runs the transfer forward (teleop's first LB stage). Off = rollers only. */
     public boolean transferOnIntake = false;
+    /** INTAKE runs the rollers at rollerSlowIntakePower instead of rollerIntakePower. */
+    public boolean slowIntake = false;
     private Double rollerFeedPowerOverride;
     private Double transferFeedPowerOverride;
     private int lastDirection = 0;
@@ -236,7 +240,7 @@ public class Intake {
             pivotDown(true);
             return -1;
         }
-        double rollerPower = rollerIntakePower;
+        double rollerPower = slowIntake ? rollerSlowIntakePower : rollerIntakePower;
         // Stall current scales with power. Only write the alert when it changes: each write is a hub command.
         double alert = FULL_CURRENT_AMPS * Math.abs(rollerPower);
         if (alert != alertAmps) {

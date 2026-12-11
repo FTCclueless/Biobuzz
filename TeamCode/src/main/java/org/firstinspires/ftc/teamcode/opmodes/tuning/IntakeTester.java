@@ -33,15 +33,21 @@ public class IntakeTester extends LinearOpMode {
         ButtonToggle intakeOnToggle = new ButtonToggle();
         ButtonToggle sideToggle = new ButtonToggle();
         boolean intakeOn = false;
+        boolean lbUsed = false;
         waitForStart();
 
         while (opModeIsActive()) {
             intake.stopWhenFull = STOP_WHEN_FULL;
-            if (intakeOnToggle.isClicked(gamepad1.left_bumper)) intakeOn = !intakeOn;
+            if (intakeOnToggle.isClicked(gamepad1.left_bumper)) {
+                intakeOn = !intakeOn;
+                lbUsed = true;
+                robot.intake.transferOnIntake = intakeOn;
+                robot.intake.slowIntake = !intakeOn;
+            }
             if (sideToggle.isClicked(gamepad1.b)) intake.pivotSideFront = !intake.pivotSideFront;
             if (gamepad1.left_trigger > 0.2) intake.eject();
             else if (gamepad1.right_trigger > 0.2 && robot.shooter != null) robot.shooter.manualShoot();
-            else if (intakeOn) intake.intake();
+            else if (intakeOn || lbUsed) intake.intake();
             else intake.stop();
             if (DRIVE) robot.drivetrain.drive(gamepad1);
 

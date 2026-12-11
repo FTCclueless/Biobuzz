@@ -83,13 +83,19 @@ public class ShooterTester extends LinearOpMode {
         String lastLog = "";
         boolean blockerUp = false;
         boolean intakeOn = false;
+        boolean lbUsed = false;
         long pressedAt = 0;
         while (opModeIsActive()) {
             if (gamepad1.dpad_left) robot.drivetrain.setPoseEstimate(startPose());
             if (intakeSideToggle.isClicked(gamepad1.b)) POSITION_FRONT_DOWN = !POSITION_FRONT_DOWN;
             robot.intake.overridePivotSide = true;
             robot.intake.pivotSideFront = POSITION_FRONT_DOWN;
-            if (intakeOnToggle.isClicked(gamepad1.left_bumper)) intakeOn = !intakeOn;
+            if (intakeOnToggle.isClicked(gamepad1.left_bumper)) {
+                intakeOn = !intakeOn;
+                lbUsed = true;
+                robot.intake.transferOnIntake = intakeOn;
+                robot.intake.slowIntake = !intakeOn;
+            }
             boolean feeding = intakeOn;
             double intakePower = feeding ? Utils.minMaxClip(Intake.rollerIntakePower, -1, 1) : 0;
             double transferPower = feeding ? Utils.minMaxClip(Intake.transferIntakePower, -1, 1) : 0;
@@ -120,7 +126,7 @@ public class ShooterTester extends LinearOpMode {
             else if (openBlocker && blockerUp) robot.intake.feed(Utils.minMaxClip(Intake.rollerFeedPower, -1, 1), Utils.minMaxClip(Intake.transferFeedPower, -1, 1));
             else if (openBlocker && feeding) robot.intake.feed(intakePower, 0);
             else if (openBlocker) robot.intake.stop();
-            else if (feeding) robot.intake.intake();
+            else if (feeding || lbUsed) robot.intake.intake();
             else robot.intake.stop();
             if (DRIVE) robot.drivetrain.drive(gamepad1);
 
