@@ -41,35 +41,74 @@ public class IntakeTester extends LinearOpMode {
         intake.transferOnIntake = true; // as teleop's LB
 
         telemetry.addLine("Intake Tester: same powers and pivot positions as teleop, set in Dashboard > Intake");
-        telemetry.addLine("LB: full / slow intake   B: both intakes up / down   hold RB: shoot (flywheel off here)   hold LT: reverse");
+        telemetry.addLine("GP1  LB: full / slow intake   hold LT: reverse   hold RB: shoot (flywheel off here)   RT: intakes up / down");
+        telemetry.addLine("GP1  A: flower   dpad right: transfer power +0.05   dpad up / down: latch closed +/- 0.01");
+        telemetry.addLine("GP2  A: flower   LB: intakes up / down   hold RB: reverse");
         telemetry.update();
         ButtonToggle intakeOnToggle = new ButtonToggle();
-        ButtonToggle sideToggle = new ButtonToggle();
+        ButtonToggle pivot1 = new ButtonToggle();
+        ButtonToggle pivot2 = new ButtonToggle();
+        ButtonToggle flower1 = new ButtonToggle();
+        ButtonToggle flower2 = new ButtonToggle();
+        ButtonToggle transferUp1 = new ButtonToggle();
+        ButtonToggle latchUp1 = new ButtonToggle();
+        ButtonToggle latchDown1 = new ButtonToggle();
         boolean intakeOn = false;
         boolean lbUsed = false;
+        boolean lbChord = false;
         loadTuning();
         while (opModeInInit()) syncTuning();
 
         while (opModeIsActive()) {
             syncTuning();
             intake.stopWhenFull = STOP_WHEN_FULL;
-            if (intakeOnToggle.isClicked(gamepad1.left_bumper)) {
-                intakeOn = !intakeOn;
-                lbUsed = true;
-                robot.intake.transferOnIntake = intakeOn;
-                robot.intake.slowIntake = !intakeOn;
+            if (gamepad1.left_bumper && gamepad1.right_bumper) lbChord = true;
+            if (intakeOnToggle.isReleased(gamepad1.left_bumper)) {
+                if (!lbChord) {
+                    intakeOn = !intakeOn;
+                    lbUsed = true;
+                    intake.transferOnIntake = intakeOn;
+                    intake.slowIntake = !intakeOn;
+                }
+                lbChord = false;
             }
-            if (sideToggle.isClicked(gamepad1.b)) intake.pivotsUp = !intake.pivotsUp;
-            if (gamepad1.left_trigger > 0.2) intake.eject();
-            else if (gamepad1.right_bumper && robot.shooter != null) robot.shooter.manualShoot();
-            else if (intakeOn || lbUsed) intake.intake();
-            else intake.stop();
+            boolean pivotA = pivot1.isClicked(gamepad1.right_trigger > 0.2);
+            boolean pivotB = pivot2.isClicked(gamepad2.left_bumper);
+            if (pivotA || pivotB) intake.pivotsUp = !intake.pivotsUp;
+            boolean flowerA = flower1.isClicked(gamepad1.a && !gamepad1.start);
+            boolean flowerB = flower2.isClicked(gamepad2.a && !gamepad2.start);
+            if (flowerA || flowerB) intake.toggleFlower();
+            boolean tuned = false;
+            if (transferUp1.isClicked(gamepad1.dpad_right)) {
+                INTAKE_TRANSFER = Math.min(1, Math.round((INTAKE_TRANSFER + 0.05) * 100) / 100.0);
+                tuned = true;
+            }
+            if (latchUp1.isClicked(gamepad1.dpad_up)) {
+                LATCH_CLOSED = Math.min(1, Math.round((LATCH_CLOSED + 0.01) * 100) / 100.0);
+                tuned = true;
+            }
+            if (latchDown1.isClicked(gamepad1.dpad_down)) {
+                LATCH_CLOSED = Math.max(0, Math.round((LATCH_CLOSED - 0.01) * 100) / 100.0);
+                tuned = true;
+            }
+            if (tuned) {
+                syncTuning();
+                FtcDashboard.getInstance().updateConfig();
+            }
+            boolean reverse = gamepad1.left_trigger > 0.2 || gamepad2.right_bumper;
+            boolean shoot = gamepad1.right_bumper && !gamepad1.left_bumper && !reverse;
+            if (intake.state != Intake.State.FLOWER) {
+                if (reverse) intake.eject();
+                else if (shoot && robot.shooter != null) robot.shooter.manualShoot();
+                else if (intakeOn || lbUsed) intake.intake();
+                else intake.stop();
+            }
             if (DRIVE) robot.drivetrain.drive(gamepad1);
 
             robot.update();
 
             telemetry.addData("intake on (LB)", intakeOn);
-            telemetry.addData("intakes (B)", intake.pivotsUp ? "up" : "down when running");
+            telemetry.addData("intakes (RT)", intake.pivotsUp ? "up" : "down when running");
             telemetry.addData("state", intake.state);
             telemetry.addData("sides down", intake.sidesDown());
             telemetry.addData("motor power", "%.2f", intake.intakeMotor.getPower());
