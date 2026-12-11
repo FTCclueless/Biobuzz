@@ -70,7 +70,7 @@ public class ShooterTester extends LinearOpMode {
             telemetry.addLine("After START, flywheel follows Dashboard FLYWHEEL_VELOCITY (0 stops).");
             telemetry.addLine("Dashboard RED_HIVE selects alliance. CELL_SIDE: -1 = -X, 0 = nearest, 1 = +X.");
             telemetry.addLine("Gamepad 2 X: toggle blocker for 1 second");
-            telemetry.addLine("Gamepad 1 LB: intake on/off   RB: switch intake side");
+            telemetry.addLine("Gamepad 1 LB: intake on/off   B: switch intake side");
             telemetry.addLine("Hold RT: shoot   hold LT: reverse   dpad left: reset pose to start");
             telemetry.addLine("Intake speeds and positions: Dashboard > Intake, same as teleop and Intake Tester. Blocker: Dashboard > Shooter.");
             telemetry.addLine("POSITION_FRONT_DOWN: checked = front intake down, unchecked = back intake down.");
@@ -86,7 +86,7 @@ public class ShooterTester extends LinearOpMode {
         long pressedAt = 0;
         while (opModeIsActive()) {
             if (gamepad1.dpad_left) robot.drivetrain.setPoseEstimate(startPose());
-            if (intakeSideToggle.isClicked(gamepad1.right_bumper)) POSITION_FRONT_DOWN = !POSITION_FRONT_DOWN;
+            if (intakeSideToggle.isClicked(gamepad1.b)) POSITION_FRONT_DOWN = !POSITION_FRONT_DOWN;
             robot.intake.overridePivotSide = true;
             robot.intake.pivotSideFront = POSITION_FRONT_DOWN;
             if (intakeOnToggle.isClicked(gamepad1.left_bumper)) intakeOn = !intakeOn;

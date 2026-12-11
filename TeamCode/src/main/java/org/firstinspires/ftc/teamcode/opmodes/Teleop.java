@@ -215,13 +215,13 @@ public class Teleop extends LinearOpMode {
             boolean reverseHeld = gamepad1.left_trigger > triggerThresh;
             boolean shootHeld = gamepad1.right_trigger > triggerThresh && !reverseHeld;
             boolean shootReleased = rt1.isReleased(shootHeld);
-            boolean closeClicked = b1.isClicked(gamepad1.b);
+            boolean closeClicked = rb1.isClicked(gamepad1.right_bumper);
             boolean midClicked = y1.isClicked(gamepad1.y);
             boolean farClicked = x1.isClicked(gamepad1.dpad_right);
-            boolean pivotSwapClicked = rb1.isClicked(gamepad1.right_bumper);
+            boolean pivotSwapClicked = b1.isClicked(gamepad1.b);
             boolean secondLeftTriggerClicked = lt2.isClicked(gamepad2.left_trigger > triggerThresh);
             boolean stopShooterClicked = stopShooter1.isClicked(gamepad1.x);
-            boolean closeHeld = b1.isHeld(gamepad1.b, 500);
+            boolean closeHeld = rb1.isHeld(gamepad1.right_bumper, 500);
             boolean midHeld = y1.isHeld(gamepad1.y, 500);
             boolean farHeld = x1.isHeld(gamepad1.dpad_right, 500);
             Shooter.forceUpdateVelBool = false;
@@ -358,7 +358,7 @@ public class Teleop extends LinearOpMode {
             telemetry.addData("flywheel vel", robot.shooter.flywheel.getRawVelocity());
             telemetry.addData("intake state", robot.intake.state);
             telemetry.addData("intake sides down", robot.intake.sidesDown());
-            telemetry.addData("intake side mode (RB)", robot.intake.sideMode());
+            telemetry.addData("intake side mode (B)", robot.intake.sideMode());
             telemetry.addData("intakeReversed", intakeReversed);
             // The current intake exposes intakeMotor rather than the reference's roller.
             telemetry.addData("intakePower", robot.intake.intakeMotor.getPower());
