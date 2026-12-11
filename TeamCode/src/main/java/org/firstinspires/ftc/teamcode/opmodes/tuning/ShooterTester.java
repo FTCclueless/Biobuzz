@@ -4,6 +4,7 @@ import static org.firstinspires.ftc.teamcode.utils.Globals.ROBOT_POSITION;
 
 import android.util.Log;
 
+import com.acmerobotics.dashboard.FtcDashboard;
 import com.acmerobotics.dashboard.config.Config;
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
@@ -38,6 +39,17 @@ public class ShooterTester extends LinearOpMode {
     public static boolean TRACK_HIVE = false;
     public static double TURRET_DEG = 0;
     //public static boolean BLOCKER_OPEN = false;
+    public static double INTAKE_ROLLER = Intake.rollerIntakePower;
+    public static double INTAKE_TRANSFER = Intake.transferIntakePower;
+    public static double SLOW_ROLLER = Intake.rollerSlowIntakePower;
+    public static double SHOOT_ROLLER = Intake.rollerFeedPower;
+    public static double SHOOT_TRANSFER = Intake.transferFeedPower;
+    public static double FRONT_DOWN = Intake.intakePivotDownPosition;
+    public static double FRONT_UP = Intake.intakePivotUpPosition;
+    public static double BACK_DOWN = Intake.backPivotDownPos;
+    public static double BACK_UP = Intake.backPivotUpPos;
+    public static double LATCH_CLOSED = Shooter.latchBlockPos;
+    public static double LATCH_OPEN = Shooter.latchOpenPos;
     public static boolean DRIVE = true;
     public static long STOP_BEFORE_LIFT_MS = 500;
 
@@ -60,7 +72,9 @@ public class ShooterTester extends LinearOpMode {
         ButtonToggle intakeSideToggle = new ButtonToggle();
         ButtonToggle intakeOnToggle = new ButtonToggle();
 
+        loadTuning();
         while (opModeInInit()) {
+            syncTuning();
             robot.drivetrain.setPoseEstimate(startPose());
             shooter.targetOverride = selectedCell(RED_HIVE, CELL_SIDE);
             robot.update();
@@ -84,6 +98,7 @@ public class ShooterTester extends LinearOpMode {
         boolean lbUsed = false;
         long pressedAt = 0;
         while (opModeIsActive()) {
+            syncTuning();
             if (gamepad1.dpad_left) robot.drivetrain.setPoseEstimate(startPose());
             if (intakeSideToggle.isClicked(gamepad1.b)) robot.intake.pivotsUp = !robot.intake.pivotsUp;
             if (intakeOnToggle.isClicked(gamepad1.left_bumper)) {
@@ -155,6 +170,105 @@ public class ShooterTester extends LinearOpMode {
             telemetry.addData("blocker closed / open pos", "%.2f / %.2f", Shooter.latchBlockPos, Shooter.latchOpenPos);
             telemetry.update();
         }
+    }
+
+    private final double[] last = new double[11];
+
+    private void loadTuning() {
+        INTAKE_ROLLER = Intake.rollerIntakePower;
+        last[0] = INTAKE_ROLLER;
+        INTAKE_TRANSFER = Intake.transferIntakePower;
+        last[1] = INTAKE_TRANSFER;
+        SLOW_ROLLER = Intake.rollerSlowIntakePower;
+        last[2] = SLOW_ROLLER;
+        SHOOT_ROLLER = Intake.rollerFeedPower;
+        last[3] = SHOOT_ROLLER;
+        SHOOT_TRANSFER = Intake.transferFeedPower;
+        last[4] = SHOOT_TRANSFER;
+        FRONT_DOWN = Intake.intakePivotDownPosition;
+        last[5] = FRONT_DOWN;
+        FRONT_UP = Intake.intakePivotUpPosition;
+        last[6] = FRONT_UP;
+        BACK_DOWN = Intake.backPivotDownPos;
+        last[7] = BACK_DOWN;
+        BACK_UP = Intake.backPivotUpPos;
+        last[8] = BACK_UP;
+        LATCH_CLOSED = Shooter.latchBlockPos;
+        last[9] = LATCH_CLOSED;
+        LATCH_OPEN = Shooter.latchOpenPos;
+        last[10] = LATCH_OPEN;
+        FtcDashboard.getInstance().updateConfig();
+    }
+
+    private void syncTuning() {
+        boolean pulled = false;
+        if (INTAKE_ROLLER != last[0]) Intake.rollerIntakePower = INTAKE_ROLLER;
+        else if (INTAKE_ROLLER != Intake.rollerIntakePower) {
+            INTAKE_ROLLER = Intake.rollerIntakePower;
+            pulled = true;
+        }
+        last[0] = INTAKE_ROLLER;
+        if (INTAKE_TRANSFER != last[1]) Intake.transferIntakePower = INTAKE_TRANSFER;
+        else if (INTAKE_TRANSFER != Intake.transferIntakePower) {
+            INTAKE_TRANSFER = Intake.transferIntakePower;
+            pulled = true;
+        }
+        last[1] = INTAKE_TRANSFER;
+        if (SLOW_ROLLER != last[2]) Intake.rollerSlowIntakePower = SLOW_ROLLER;
+        else if (SLOW_ROLLER != Intake.rollerSlowIntakePower) {
+            SLOW_ROLLER = Intake.rollerSlowIntakePower;
+            pulled = true;
+        }
+        last[2] = SLOW_ROLLER;
+        if (SHOOT_ROLLER != last[3]) Intake.rollerFeedPower = SHOOT_ROLLER;
+        else if (SHOOT_ROLLER != Intake.rollerFeedPower) {
+            SHOOT_ROLLER = Intake.rollerFeedPower;
+            pulled = true;
+        }
+        last[3] = SHOOT_ROLLER;
+        if (SHOOT_TRANSFER != last[4]) Intake.transferFeedPower = SHOOT_TRANSFER;
+        else if (SHOOT_TRANSFER != Intake.transferFeedPower) {
+            SHOOT_TRANSFER = Intake.transferFeedPower;
+            pulled = true;
+        }
+        last[4] = SHOOT_TRANSFER;
+        if (FRONT_DOWN != last[5]) Intake.intakePivotDownPosition = FRONT_DOWN;
+        else if (FRONT_DOWN != Intake.intakePivotDownPosition) {
+            FRONT_DOWN = Intake.intakePivotDownPosition;
+            pulled = true;
+        }
+        last[5] = FRONT_DOWN;
+        if (FRONT_UP != last[6]) Intake.intakePivotUpPosition = FRONT_UP;
+        else if (FRONT_UP != Intake.intakePivotUpPosition) {
+            FRONT_UP = Intake.intakePivotUpPosition;
+            pulled = true;
+        }
+        last[6] = FRONT_UP;
+        if (BACK_DOWN != last[7]) Intake.backPivotDownPos = BACK_DOWN;
+        else if (BACK_DOWN != Intake.backPivotDownPos) {
+            BACK_DOWN = Intake.backPivotDownPos;
+            pulled = true;
+        }
+        last[7] = BACK_DOWN;
+        if (BACK_UP != last[8]) Intake.backPivotUpPos = BACK_UP;
+        else if (BACK_UP != Intake.backPivotUpPos) {
+            BACK_UP = Intake.backPivotUpPos;
+            pulled = true;
+        }
+        last[8] = BACK_UP;
+        if (LATCH_CLOSED != last[9]) Shooter.latchBlockPos = LATCH_CLOSED;
+        else if (LATCH_CLOSED != Shooter.latchBlockPos) {
+            LATCH_CLOSED = Shooter.latchBlockPos;
+            pulled = true;
+        }
+        last[9] = LATCH_CLOSED;
+        if (LATCH_OPEN != last[10]) Shooter.latchOpenPos = LATCH_OPEN;
+        else if (LATCH_OPEN != Shooter.latchOpenPos) {
+            LATCH_OPEN = Shooter.latchOpenPos;
+            pulled = true;
+        }
+        last[10] = LATCH_OPEN;
+        if (pulled) FtcDashboard.getInstance().updateConfig();
     }
 
     private static Pose2d startPose() {
