@@ -132,7 +132,6 @@ public class Teleop extends LinearOpMode {
                     robot.intake.reqOff(true);
                 } else {
                     robot.intake.transferOnIntake = true;
-                    robot.intake.slowIntake = false;
                     robot.intake.reqIntake(true);
                     intakeReversed = false;
                     robot.intake.setRollerDirection(intakeReversed);
@@ -142,7 +141,6 @@ public class Teleop extends LinearOpMode {
             if (a1.isClicked(gamepad1.a && !gamepad1.start) && !autoIntakeSide) {
                 intakeReversed = robot.intake.state == Intake.State.IDLE || !intakeReversed;
                 robot.intake.transferOnIntake = false;
-                robot.intake.slowIntake = false;
                 robot.intake.reqIntake(true);
                 robot.intake.setRollerDirection(intakeReversed);
             }
@@ -214,7 +212,7 @@ public class Teleop extends LinearOpMode {
                 gamepad2.rumble(500);
             }
 
-            boolean shootHeld = gamepad1.right_trigger > triggerThresh;
+            boolean shootHeld = gamepad1.right_trigger > triggerThresh && !gamepad1.x;
             boolean shootReleased = rt1.isReleased(shootHeld);
             boolean closeClicked = b1.isClicked(gamepad1.b);
             boolean midClicked = y1.isClicked(gamepad1.y);

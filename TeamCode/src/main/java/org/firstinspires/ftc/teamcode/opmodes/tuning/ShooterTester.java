@@ -70,7 +70,7 @@ public class ShooterTester extends LinearOpMode {
             telemetry.addLine("Dashboard RED_HIVE selects alliance. CELL_SIDE: -1 = -X, 0 = nearest, 1 = +X.");
             telemetry.addLine("Gamepad 2 X: toggle blocker for 1 second");
             telemetry.addLine("Gamepad 1 LB: intake on/off   RB: switch intake side");
-            telemetry.addLine("Hold RT: shoot   X: reset pose to start");
+            telemetry.addLine("Hold RT: shoot   hold X: reverse   dpad left: reset pose to start");
             telemetry.addLine("Intake speeds and positions: Dashboard > Intake, same as teleop and Intake Tester. Blocker: Dashboard > Shooter.");
             telemetry.addLine("POSITION_FRONT_DOWN: checked = front intake down, unchecked = back intake down.");
             telemetry.addLine("dpad up: log MADE   dpad down: log MISSED (Logcat tag ShotLog)");
@@ -84,7 +84,7 @@ public class ShooterTester extends LinearOpMode {
         boolean intakeOn = false;
         long pressedAt = 0;
         while (opModeIsActive()) {
-            if (gamepad1.x) robot.drivetrain.setPoseEstimate(startPose());
+            if (gamepad1.dpad_left) robot.drivetrain.setPoseEstimate(startPose());
             if (intakeSideToggle.isClicked(gamepad1.right_bumper)) POSITION_FRONT_DOWN = !POSITION_FRONT_DOWN;
             robot.intake.overridePivotSide = true;
             robot.intake.pivotSideFront = POSITION_FRONT_DOWN;
@@ -92,7 +92,8 @@ public class ShooterTester extends LinearOpMode {
             boolean feeding = intakeOn;
             double intakePower = feeding ? Utils.minMaxClip(Intake.rollerIntakePower, -1, 1) : 0;
             double transferPower = feeding ? Utils.minMaxClip(Intake.transferIntakePower, -1, 1) : 0;
-            boolean openBlocker = gamepad1.right_trigger > 0.2;
+            boolean reverse = gamepad1.x;
+            boolean openBlocker = gamepad1.right_trigger > 0.2 && !reverse;
             long now = System.currentTimeMillis();
             if (!openBlocker) pressedAt = 0;
             else if (pressedAt == 0) pressedAt = now;
@@ -114,7 +115,8 @@ public class ShooterTester extends LinearOpMode {
             }
             if (!liftBlocker) blockerUp = false;
             else if (shooter.flywheelBlocker.inPosition()) blockerUp = true;
-            if (openBlocker && blockerUp) robot.intake.feed(Utils.minMaxClip(Intake.rollerFeedPower, -1, 1), Utils.minMaxClip(Intake.transferFeedPower, -1, 1));
+            if (reverse) robot.intake.eject();
+            else if (openBlocker && blockerUp) robot.intake.feed(Utils.minMaxClip(Intake.rollerFeedPower, -1, 1), Utils.minMaxClip(Intake.transferFeedPower, -1, 1));
             else if (openBlocker && feeding) robot.intake.feed(intakePower, 0);
             else if (openBlocker) robot.intake.stop();
             else if (feeding) robot.intake.feed(intakePower, transferPower);
