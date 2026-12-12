@@ -34,7 +34,7 @@ public class Globals {
     public static double ROBOT_LENGTH = 18.0;
     public static double ROBOT_BACK_LENGTH = 6.2;
     public static double ROBOT_FORWARD_LENGTH = 7.4;
-    public static double CENTER_TO_BACK = 11.625;
+    public static double CENTER_TO_BACK = 9.625;
     public static double CENTER_TO_SIDE = 7.6875;
     public static boolean RED_CORNER_PLUS_X = true;
     public static int BALL_PATTERN = 0;
