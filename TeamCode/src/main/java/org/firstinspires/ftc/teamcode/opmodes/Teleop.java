@@ -23,7 +23,7 @@ import org.firstinspires.ftc.teamcode.utils.Utils;
 import java.util.Locale;
 
 @Config
-@TeleOp(name = "Teleop Main")
+@TeleOp(name = "Aidens Tele")
 public class Teleop extends LinearOpMode {
     public static boolean AUTO_INTAKE_SIDE = false;
 
