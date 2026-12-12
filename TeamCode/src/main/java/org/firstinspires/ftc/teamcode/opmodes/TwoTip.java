@@ -54,7 +54,9 @@ public class TwoTip extends PedroAutoBase {
                         .until(1, Interpolator.linear(facing(70), facing(90)))));
         volley();
 
-        go(line(topFlower, topFlowerIn).constant(facing(90)));
+        flower(true);
+        pushInto(topFlower, topFlowerIn, FLOWER_PICK_MS);
+        flower(false);
         volley();
 
         go(line(topFlowerIn, turned).heading(Interpolator.linear(facing(90), facing(220))));
