@@ -114,10 +114,22 @@ public class ShooterTester extends LinearOpMode {
             }
             if (!liftBlocker) blockerUp = false;
             else if (shooter.flywheelBlocker.inPosition()) blockerUp = true;
-            if (openBlocker && blockerUp) robot.intake.feed(Utils.minMaxClip(Intake.rollerFeedPower, -1, 1), Utils.minMaxClip(Intake.transferFeedPower, -1, 1));
-            else if (openBlocker && feeding) robot.intake.feed(intakePower, 0);
+            double rollerNow = 0, transferNow = 0;
+            if (openBlocker && blockerUp) {
+                rollerNow = Utils.minMaxClip(Intake.rollerFeedPower, -1, 1);
+                transferNow = Utils.minMaxClip(Intake.transferFeedPower, -1, 1);
+                robot.intake.feed(rollerNow, transferNow);
+            }
+            else if (openBlocker && feeding) {
+                rollerNow = intakePower;
+                robot.intake.feed(intakePower, 0);
+            }
             else if (openBlocker) robot.intake.stop();
-            else if (feeding) robot.intake.feed(intakePower, transferPower);
+            else if (feeding) {
+                rollerNow = intakePower;
+                transferNow = transferPower;
+                robot.intake.feed(intakePower, transferPower);
+            }
             else robot.intake.stop();
             if (DRIVE) robot.drivetrain.drive(gamepad1);
 
@@ -144,8 +156,8 @@ public class ShooterTester extends LinearOpMode {
             telemetry.addData("intake side", robot.intake.pivotSideFront ? "front" : "back");
             telemetry.addData("intake on (LB)", intakeOn);
             telemetry.addData("feeding", feeding);
-            telemetry.addData("intake power", "%.2f", intakePower);
-            telemetry.addData("transfer power", "%.2f", transferPower);
+            telemetry.addData("intake power", "%.2f", rollerNow);
+            telemetry.addData("transfer power", "%.2f", transferNow);
             telemetry.addData("blocker (RT shoot)", openBlocker ? "open" : "closed");
             telemetry.addData("blocker closed / open pos", "%.2f / %.2f", Shooter.latchBlockPos, Shooter.latchOpenPos);
             telemetry.update();
