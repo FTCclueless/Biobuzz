@@ -368,12 +368,10 @@ public class RyanTele extends LinearOpMode {
         }
     }
 
-    /** Robot squared into the nearest field corner: centre half a robot in from both walls, heading kept. */
     static Pose2d nearestCorner(Pose2d p) {
-        // Along x the robot spans its length when it faces +-x, its width when it faces +-y.
-        boolean facingX = Math.abs(Math.cos(p.heading)) >= Math.abs(Math.sin(p.heading));
-        double halfX = (facingX ? Globals.ROBOT_LENGTH : Globals.ROBOT_WIDTH) / 2;
-        double halfY = (facingX ? Globals.ROBOT_WIDTH : Globals.ROBOT_LENGTH) / 2;
-        return new Pose2d(Math.copySign(72 - halfX, p.x), Math.copySign(72 - halfY, p.y), p.heading);
+        double x = Math.copySign(72 - Globals.ROBOT_LENGTH_INTAKES_DOWN / 2, p.x);
+        double y = Math.copySign(72 - Globals.ROBOT_WIDTH / 2, p.y);
+        double heading = p.x >= 0 ? Math.PI : 0;
+        return new Pose2d(x, y, heading);
     }
 }
