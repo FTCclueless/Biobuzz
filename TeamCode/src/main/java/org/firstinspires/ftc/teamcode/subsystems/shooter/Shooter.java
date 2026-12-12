@@ -349,9 +349,9 @@ public class Shooter {
     private void shotSequence() {
         long now = System.currentTimeMillis();
         if (shotPressedAt == 0) shotPressedAt = now;
-        boolean lift = now - shotPressedAt >= TRANSFER_STOP_MS;
-        setShooterBlocker(!lift);
-        if (lift && flywheelBlocker.inPosition()) shotBlockerUp = true;
+        setShooterBlocker(false);
+        boolean waited = now - shotPressedAt >= TRANSFER_STOP_MS;
+        if (waited && flywheelBlocker.inPosition()) shotBlockerUp = true;
         robot.intake.feed(Intake.rollerFeedPower, shotBlockerUp ? Intake.transferFeedPower : 0);
     }
 

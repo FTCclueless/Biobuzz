@@ -195,7 +195,7 @@ public class ShooterTester extends LinearOpMode {
             long now = System.currentTimeMillis();
             if (!openBlocker) pressedAt = 0;
             else if (pressedAt == 0) pressedAt = now;
-            boolean liftBlocker = openBlocker && now - pressedAt >= STOP_BEFORE_LIFT_MS;
+            boolean waited = openBlocker && now - pressedAt >= STOP_BEFORE_LIFT_MS;
 
             boolean redHive = RED_HIVE;
             Vector3 cell = selectedCell(redHive, CELL_SIDE);
@@ -211,9 +211,9 @@ public class ShooterTester extends LinearOpMode {
                 shooter.flywheel.setTargetVelocity(FLYWHEEL_VELOCITY);
                 shooter.setHoodAngle(hoodServo);
             }
-            shooter.setShooterBlocker(!liftBlocker);
-            if (!liftBlocker) blockerUp = false;
-            else if (shooter.flywheelBlocker.inPosition()) blockerUp = true;
+            shooter.setShooterBlocker(!openBlocker);
+            if (!openBlocker) blockerUp = false;
+            else if (waited && shooter.flywheelBlocker.inPosition()) blockerUp = true;
             double rollerNow = 0, transferNow = 0;
             if (robot.intake.state != Intake.State.FLOWER) {
                 if (reverse) {
