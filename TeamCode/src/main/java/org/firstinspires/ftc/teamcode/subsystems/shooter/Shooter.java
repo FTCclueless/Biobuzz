@@ -57,7 +57,7 @@ public class Shooter {
     private long shotPressedAt = 0;
     private boolean manualShot = false, shotBlockerUp = false;
 
-    public static double latchBlockPos = 0.26, latchOpenPos = 0.9;
+    public static double latchBlockPos = 0.275, latchOpenPos = 0.9;
 
     public Vector3 ballTarget;
     public Vector3 targetOverride = null;
