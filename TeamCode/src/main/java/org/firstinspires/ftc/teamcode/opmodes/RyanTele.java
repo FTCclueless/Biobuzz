@@ -369,9 +369,11 @@ public class RyanTele extends LinearOpMode {
     }
 
     static Pose2d nearestCorner(Pose2d p) {
-        double x = Math.copySign(72 - Globals.CENTER_TO_SIDE, p.x);
-        double y = Math.copySign(72 - Globals.CENTER_TO_BACK, p.y);
-        double heading = p.y >= 0 ? -Math.PI / 2 : Math.PI / 2;
+        boolean red = Globals.isRed;
+        boolean plusX = red != Globals.CORNER_ON_DRIVERS_LEFT;
+        double x = (plusX ? 1 : -1) * (72 - Globals.CENTER_TO_SIDE);
+        double y = (red ? -1 : 1) * (72 - Globals.CENTER_TO_BACK);
+        double heading = red ? Math.PI / 2 : -Math.PI / 2;
         return new Pose2d(x, y, heading);
     }
 }
