@@ -115,7 +115,7 @@ public class ShooterTester extends LinearOpMode {
         boolean lbUndo = false, undoLbUsed = false;
         Shooter.Dist preset = null;
         double presetFromVel = FLYWHEEL_VELOCITY, presetFromHood = HOOD_LAUNCH_DEG;
-        long pressedAt = 0, gateUpAt = 0;
+        long pressedAt = 0;
         while (opModeIsActive()) {
             syncTuning();
             boolean bothBumpers = gamepad1.left_bumper && gamepad1.right_bumper;
@@ -212,14 +212,8 @@ public class ShooterTester extends LinearOpMode {
                 shooter.setHoodAngle(hoodServo);
             }
             shooter.setShooterBlocker(!openBlocker);
-            if (!openBlocker) {
-                blockerUp = false;
-                gateUpAt = 0;
-            }
-            else if (waited && shooter.flywheelBlocker.inPosition()) {
-                if (gateUpAt == 0) gateUpAt = now;
-                if (now - gateUpAt >= Shooter.GATE_UP_WAIT_MS) blockerUp = true;
-            }
+            if (!openBlocker) blockerUp = false;
+            else if (waited && shooter.flywheelBlocker.inPosition()) blockerUp = true;
             double rollerNow = 0, transferNow = 0;
             if (robot.intake.state != Intake.State.FLOWER) {
                 if (reverse) {
