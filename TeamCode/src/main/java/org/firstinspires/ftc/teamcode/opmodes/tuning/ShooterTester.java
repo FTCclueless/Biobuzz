@@ -68,6 +68,7 @@ public class ShooterTester extends LinearOpMode {
         Shooter shooter = robot.shooter;
         shooter.setManual(true);
         robot.intake.transferOnIntake = true;
+        robot.intake.manualPivots = true;
         ButtonToggle intakeOnToggle = new ButtonToggle();
         ButtonToggle bumpers1 = new ButtonToggle();
         ButtonToggle pivot1 = new ButtonToggle();
@@ -111,15 +112,23 @@ public class ShooterTester extends LinearOpMode {
         boolean blockerUp = false;
         boolean intakeOn = false;
         boolean lbUsed = false;
-        boolean lbChord = false;
+        boolean lbUndo = false, undoLbUsed = false;
         Shooter.Dist preset = null;
         double presetFromVel = FLYWHEEL_VELOCITY, presetFromHood = HOOD_LAUNCH_DEG;
         long pressedAt = 0;
         while (opModeIsActive()) {
             syncTuning();
             boolean bothBumpers = gamepad1.left_bumper && gamepad1.right_bumper;
-            if (bothBumpers) lbChord = true;
-            if (bumpers1.isClicked(bothBumpers)) robot.drivetrain.setPoseEstimate(startPose());
+            if (bumpers1.isClicked(bothBumpers)) {
+                robot.drivetrain.setPoseEstimate(startPose());
+                if (lbUndo) {
+                    intakeOn = !intakeOn;
+                    lbUsed = undoLbUsed;
+                    robot.intake.transferOnIntake = intakeOn;
+                    robot.intake.slowIntake = !intakeOn;
+                    lbUndo = false;
+                }
+            }
             boolean tuned = false;
             if (alliance1.isClicked(gamepad1.dpad_left)) {
                 RED_HIVE = !RED_HIVE;
@@ -155,15 +164,15 @@ public class ShooterTester extends LinearOpMode {
                 syncTuning();
                 FtcDashboard.getInstance().updateConfig();
             }
-            if (intakeOnToggle.isReleased(gamepad1.left_bumper)) {
-                if (!lbChord) {
-                    intakeOn = !intakeOn;
-                    lbUsed = true;
-                    robot.intake.transferOnIntake = intakeOn;
-                    robot.intake.slowIntake = !intakeOn;
-                }
-                lbChord = false;
+            if (intakeOnToggle.isClicked(gamepad1.left_bumper) && !gamepad1.right_bumper) {
+                undoLbUsed = lbUsed;
+                intakeOn = !intakeOn;
+                lbUsed = true;
+                lbUndo = true;
+                robot.intake.transferOnIntake = intakeOn;
+                robot.intake.slowIntake = !intakeOn;
             }
+            if (!gamepad1.left_bumper) lbUndo = false;
             boolean p1a = preset1.isClicked(gamepad1.x);
             boolean p1b = preset1b.isClicked(gamepad2.dpad_left);
             boolean p2a = preset2.isClicked(gamepad1.y);
@@ -248,7 +257,7 @@ public class ShooterTester extends LinearOpMode {
             telemetry.addData("shots detected", shooter.flywheel.getTotalShots());
             telemetry.addData("battery (V)", "%.2f", battery);
             telemetry.addData("last logged", lastLog);
-            telemetry.addData("intakes (RT)", robot.intake.pivotsUp ? "up" : "down when running");
+            telemetry.addData("intakes (RT)", robot.intake.pivotsUp ? "up" : "down");
             telemetry.addData("preset", preset == null ? "Dashboard FLYWHEEL_VELOCITY / HOOD" : preset);
             telemetry.addData("intake on (LB)", intakeOn);
             telemetry.addData("feeding", feeding);

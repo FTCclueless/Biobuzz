@@ -37,6 +37,7 @@ public class Teleop extends LinearOpMode {
         robot.shooter.setManual(false);
         robot.shooter.setShooterBlocker(true);
         robot.drivetrain.light1.setColor(Color.RED);
+        robot.intake.manualPivots = true;
 
         // Alliance and pose carry over from the last auto (nobody can touch the controllers in init).
         // No auto since the app started: alliance start pose of whatever side was last set.
@@ -72,7 +73,9 @@ public class Teleop extends LinearOpMode {
 
         boolean intakeReversed = false;
         boolean resumeIntake = false;
-        boolean lbChord = false;
+        boolean lbUndo = false;
+        boolean undoTransfer = false, undoSlow = false, undoReversed = false;
+        Intake.State undoState = Intake.State.IDLE;
         Shooter.Dist lastPreset = null;
         boolean flywheelOn = false;
         boolean atSpeedRumble = false;
@@ -98,8 +101,16 @@ public class Teleop extends LinearOpMode {
         int poseResets = 0;
         while (!isStopRequested()) {
             boolean bothBumpers = gamepad1.left_bumper && gamepad1.right_bumper;
-            if (bothBumpers) lbChord = true;
             if (bumpers1.isClicked(bothBumpers)) {
+                if (lbUndo) {
+                    robot.intake.transferOnIntake = undoTransfer;
+                    robot.intake.slowIntake = undoSlow;
+                    intakeReversed = undoReversed;
+                    robot.intake.setRollerDirection(intakeReversed);
+                    if (undoState == Intake.State.INTAKE) robot.intake.reqIntake(true);
+                    else robot.intake.stop();
+                    lbUndo = false;
+                }
                 robot.drivetrain.setPoseEstimate(nearestCorner(robot.drivetrain.getPoseEstimate()));
                 gamepad1.rumble(200);
                 lastPoseReset = "corner";
@@ -120,18 +131,21 @@ public class Teleop extends LinearOpMode {
                 robot.intake.setRollerDirection(false);
             }
 
-            if (lb1.isReleased(gamepad1.left_bumper)) {
-                if (!lbChord) {
-                    boolean intakingForward = robot.intake.state == Intake.State.INTAKE && !intakeReversed;
-                    boolean withTransfer = !intakingForward || !robot.intake.transferOnIntake;
-                    robot.intake.transferOnIntake = withTransfer;
-                    robot.intake.slowIntake = !withTransfer;
-                    robot.intake.reqIntake(true);
-                    intakeReversed = false;
-                    robot.intake.setRollerDirection(intakeReversed);
-                }
-                lbChord = false;
+            if (lb1.isClicked(gamepad1.left_bumper) && !gamepad1.right_bumper) {
+                undoState = robot.intake.state;
+                undoTransfer = robot.intake.transferOnIntake;
+                undoSlow = robot.intake.slowIntake;
+                undoReversed = intakeReversed;
+                lbUndo = true;
+                boolean intakingForward = robot.intake.state == Intake.State.INTAKE && !intakeReversed;
+                boolean withTransfer = !intakingForward || !robot.intake.transferOnIntake;
+                robot.intake.transferOnIntake = withTransfer;
+                robot.intake.slowIntake = !withTransfer;
+                robot.intake.reqIntake(true);
+                intakeReversed = false;
+                robot.intake.setRollerDirection(intakeReversed);
             }
+            if (!gamepad1.left_bumper) lbUndo = false;
 
             robot.intake.nudgeTransfer = gamepad1.right_stick_button;
 
@@ -319,7 +333,7 @@ public class Teleop extends LinearOpMode {
             telemetry.addData("flywheel vel", robot.shooter.flywheel.getRawVelocity());
             telemetry.addData("intake state", robot.intake.state);
             telemetry.addData("intake sides down", robot.intake.sidesDown());
-            telemetry.addData("intakes (RT)", robot.intake.pivotsUp ? "up" : "down when running");
+            telemetry.addData("intakes (RT)", robot.intake.pivotsUp ? "up" : "down");
             telemetry.addData("alliance (dpad left)", Globals.isRed ? "RED" : "BLUE");
             telemetry.addData("transfer intake power (dpad right)", "%.2f", Intake.transferIntakePower);
             telemetry.addData("latch closed (dpad up/down)", "%.2f", Shooter.latchBlockPos);
