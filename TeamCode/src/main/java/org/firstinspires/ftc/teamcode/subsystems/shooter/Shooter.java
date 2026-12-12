@@ -54,7 +54,8 @@ public class Shooter {
     public static long BLOCKER_OPEN_MS = 2000;
     private long blockerOpenedAt = 0; // nanoTime the blocker was last commanded open, 0 = closed
     public static long TRANSFER_STOP_MS = 500;
-    private long shotPressedAt = 0;
+    public static long GATE_UP_WAIT_MS = 500;
+    private long shotPressedAt = 0, gateUpAt = 0;
     private boolean manualShot = false, shotBlockerUp = false;
 
     public static double latchBlockPos = 0.275, latchOpenPos = 0.9;
@@ -260,6 +261,7 @@ public class Shooter {
             shotSequence();
         } else {
             shotPressedAt = 0;
+            gateUpAt = 0;
             shotBlockerUp = false;
         }
         manualShot = false;
@@ -351,7 +353,8 @@ public class Shooter {
         if (shotPressedAt == 0) shotPressedAt = now;
         setShooterBlocker(false);
         boolean waited = now - shotPressedAt >= TRANSFER_STOP_MS;
-        if (waited && flywheelBlocker.inPosition()) shotBlockerUp = true;
+        if (waited && flywheelBlocker.inPosition() && gateUpAt == 0) gateUpAt = now;
+        if (gateUpAt != 0 && now - gateUpAt >= GATE_UP_WAIT_MS) shotBlockerUp = true;
         robot.intake.feed(Intake.rollerFeedPower, shotBlockerUp ? Intake.transferFeedPower : 0);
     }
 
