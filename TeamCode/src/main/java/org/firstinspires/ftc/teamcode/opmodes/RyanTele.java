@@ -370,7 +370,7 @@ public class RyanTele extends LinearOpMode {
 
     static Pose2d nearestCorner(Pose2d p) {
         boolean red = Globals.isRed;
-        boolean plusX = red != Globals.CORNER_ON_DRIVERS_LEFT;
+        boolean plusX = red == Globals.RED_CORNER_PLUS_X;
         double x = (plusX ? 1 : -1) * (72 - Globals.CENTER_TO_SIDE);
         double y = (red ? -1 : 1) * (72 - Globals.CENTER_TO_BACK);
         double heading = red ? Math.PI / 2 : -Math.PI / 2;
