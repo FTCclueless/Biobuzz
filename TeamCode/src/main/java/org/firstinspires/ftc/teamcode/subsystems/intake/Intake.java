@@ -111,6 +111,8 @@ public class Intake {
     public boolean pivotSideFront = true;
     public boolean pivotsUp = false;
     public boolean manualPivots = false;
+    public boolean backDisabled = false;
+    public boolean rollerOff = false;
     private boolean reversed = false;
     /** The intake tester turns this off, to read the stall current with 4 balls in. */
     public boolean stopWhenFull = true;
@@ -229,6 +231,8 @@ public class Intake {
             transferMotor.setTargetPower(transferNudgePower);
         }
 
+        if (rollerOff) intakeMotor.setTargetPower(0);
+
         lastDirection = direction;
         //carriedCount = counter.count();
         updateTelemetry();
@@ -283,7 +287,7 @@ public class Intake {
         if (manualPivots) down = true;
         frontDown = down && (!pivotsUp || reversed || state == State.EJECT);
         frontPivot.setTargetPos(frontDown ? intakePivotDownPosition : intakePivotUpPosition);
-        backPivot.setTargetPos(frontDown ? backPivotDownPos : backPivotUpPos);
+        backPivot.setTargetPos(frontDown && !backDisabled ? backPivotDownPos : backPivotUpPos);
     }
 
     private void checkRejects(long now, boolean intaking) {
