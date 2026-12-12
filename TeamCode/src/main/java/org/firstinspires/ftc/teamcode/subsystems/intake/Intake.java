@@ -109,6 +109,7 @@ public class Intake {
     public State state = State.IDLE;
     public boolean overridePivotSide = true;
     public boolean pivotSideFront = true;
+    public boolean pivotsUp = false;
     private boolean reversed = false;
     /** The intake tester turns this off, to read the stall current with 4 balls in. */
     public boolean stopWhenFull = true;
@@ -278,12 +279,9 @@ public class Intake {
 
     public void pivotDown(boolean down)
     {
-        boolean frontSelected = pivotSide();
-        boolean bothDown = reversed || state == State.EJECT;
-        frontDown = down && (bothDown || frontSelected);
-        boolean backDown = down && (bothDown || !frontSelected);
+        frontDown = down && (!pivotsUp || reversed || state == State.EJECT);
         frontPivot.setTargetPos(frontDown ? intakePivotDownPosition : intakePivotUpPosition);
-        backPivot.setTargetPos(backDown ? backPivotDownPos : backPivotUpPos);
+        backPivot.setTargetPos(frontDown ? backPivotDownPos : backPivotUpPos);
     }
 
     private void checkRejects(long now, boolean intaking) {
