@@ -9,6 +9,7 @@ import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 
 import org.firstinspires.ftc.teamcode.Robot;
 import org.firstinspires.ftc.teamcode.field.BiobuzzField;
+import org.firstinspires.ftc.teamcode.subsystems.drive.RgbIndicatorLight.Color;
 import org.firstinspires.ftc.teamcode.subsystems.intake.Intake;
 import org.firstinspires.ftc.teamcode.subsystems.shooter.Shooter;
 import org.firstinspires.ftc.teamcode.utils.ButtonToggle;
@@ -37,6 +38,7 @@ public class Teleop extends LinearOpMode {
         // Match the reference startup: automatic mode, with the blocker closed.
         robot.shooter.setManual(false);
         robot.shooter.setShooterBlocker(true);
+        robot.drivetrain.light1.setColor(Color.RED);
 
         // Alliance and pose carry over from the last auto (nobody can touch the controllers in init).
         // No auto since the app started: alliance start pose of whatever side was last set.
@@ -90,7 +92,10 @@ public class Teleop extends LinearOpMode {
             telemetry.update();
         }
 
-        if (isStopRequested()) return;
+        if (isStopRequested()) {
+            robot.drivetrain.light1.off();
+            return;
+        }
 
         String lastPoseReset = "none";
         int poseResets = 0;
@@ -344,6 +349,7 @@ public class Teleop extends LinearOpMode {
             else if (outtakeReleased) robot.intake.stop();
 
             robot.update();
+            robot.drivetrain.light1.setColor(shooterLightColor(robot.shooter.state));
 
             telemetry.addData("shooter state", robot.shooter.state);
             robot.shooter.updateBallTarget(); // IDLE doesn't refresh it, and the half can change while driving
@@ -375,11 +381,21 @@ public class Teleop extends LinearOpMode {
             telemetry.update();
         }
 
+        robot.drivetrain.light1.off();
         Globals.AUTO_ENDING_POSE = Globals.ROBOT_POSITION.clone();
         robot.waitWhile(() -> {
             Globals.AUTO_ENDING_POSE = Globals.ROBOT_POSITION.clone();
             return true;
         });
+    }
+
+    private static Color shooterLightColor(Shooter.State state) {
+        switch (state) {
+            case AIMING: return Color.YELLOW;
+            case READY: return Color.GREEN;
+            case SHOOT: return Color.BLUE;
+            default: return Color.RED;
+        }
     }
 
     /** Robot squared into the nearest field corner: centre half a robot in from both walls, heading kept. */
