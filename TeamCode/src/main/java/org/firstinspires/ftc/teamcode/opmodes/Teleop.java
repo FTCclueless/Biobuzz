@@ -369,8 +369,8 @@ public class Teleop extends LinearOpMode {
     }
 
     static Pose2d nearestCorner(Pose2d p) {
-        double x = Math.copySign(Globals.CORNER_X, p.x);
-        double y = Math.copySign(Globals.CORNER_Y, p.y);
+        double x = Math.copySign(72 - Globals.CENTER_TO_SIDE, p.x);
+        double y = Math.copySign(72 - Globals.CENTER_TO_BACK, p.y);
         double heading = p.y >= 0 ? -Math.PI / 2 : Math.PI / 2;
         return new Pose2d(x, y, heading);
     }

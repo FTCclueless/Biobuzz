@@ -34,8 +34,8 @@ public class Globals {
     public static double ROBOT_LENGTH = 18.0;
     public static double ROBOT_BACK_LENGTH = 6.2;
     public static double ROBOT_FORWARD_LENGTH = 7.4;
-    public static double CORNER_X = 60.65;
-    public static double CORNER_Y = 61.83;
+    public static double CENTER_TO_BACK = 11.625;
+    public static double CENTER_TO_SIDE = 7.6875;
     public static int BALL_PATTERN = 0;
     public static Pose2d ROBOT_POSITION = new Pose2d(0,0,0);
     public static Pose2d ROBOT_VELOCITY = new Pose2d(0,0,0);
