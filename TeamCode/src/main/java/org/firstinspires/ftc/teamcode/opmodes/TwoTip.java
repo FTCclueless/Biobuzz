@@ -9,10 +9,13 @@ import com.pedropathing.paths.Path;
 import com.pedropathing.paths.interpolator.Interpolator;
 import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
 
+import org.firstinspires.ftc.teamcode.subsystems.shooter.Shooter;
+
 @Config
 @Autonomous(name = "2tip", group = "Auto")
 public class TwoTip extends PedroAutoBase {
     public static double FULL_INTAKE_AT = 0.8;
+    public static long SHOT_MS = 1500;
 
     @Override
     protected boolean red() {
@@ -40,26 +43,25 @@ public class TwoTip extends PedroAutoBase {
         Pose leftFlower = p(13.660062793911909, 47.06583707342645, 180);
         Pose park = p(10.75, 94.75, 90);
 
-        volley();
+        shoot();
 
         go(curve(start, p(4.75, 28.75, 0), garden).constant(facing(270)));
 
         go(line(garden, shot1).constant(facing(270)));
-        volley();
+        shoot();
 
         go(curve(shot1, p(22.819918536324785, 31.139483173076936, 0), p(22.587434823820463, 110.71823682726537, 0), topFlower)
                 .heading(Interpolator.piecewise()
                         .until(0.05, Interpolator.constant(facing(270)))
                         .until(0.2, Interpolator.linear(facing(270), facing(70)))
                         .until(1, Interpolator.linear(facing(70), facing(90)))));
-        volley();
+        shoot();
 
         flower(true);
         pushInto(topFlower, topFlowerIn, FLOWER_PICK_MS);
+        follow(line(topFlowerIn, topFlower).constant(facing(90)));
         flower(false);
-        volley();
-
-        go(line(topFlowerIn, topFlower).constant(facing(90)));
+        shoot();
 
         go(curve(topFlower, p(19.963174412393165, 102.9550547542735, 0), p(40.30136332752901, 44.496038598812184, 0), leftStage)
                 .heading(Interpolator.piecewise()
@@ -74,6 +76,18 @@ public class TwoTip extends PedroAutoBase {
                 .heading(Interpolator.piecewise()
                         .until(0.3, Interpolator.constant(facing(180)))
                         .until(1, Interpolator.linear(facing(180), facing(90)))));
+    }
+
+    private void shoot() {
+        if (PATHS_ONLY || !opModeIsActive()) return;
+        robot.waitWhileWithTimeout(() -> robot.shooter.state != Shooter.State.READY, READY_TIMEOUT_MS);
+        long end = System.currentTimeMillis() + SHOT_MS;
+        while (opModeIsActive() && System.currentTimeMillis() < end) {
+            robot.shooter.manualShoot();
+            robot.update();
+        }
+        robot.shooter.setShooterBlocker(true);
+        robot.update();
     }
 
     private void go(Path path) {

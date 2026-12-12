@@ -83,6 +83,7 @@ public class Intake {
     // Provisional normalized positions. Tune on the assembled mechanism.
     public static double flowerMechUpPosition = 0.55;
     public static double flowerMechDownPosition = 0.885;
+    public static long FLOWER_UP_WAIT_MS = 300;
 
     public static double PRESENT_CM = 4.0;
     public static boolean BEAM_ACTIVE_LOW = true;
@@ -137,6 +138,7 @@ public class Intake {
 
     private boolean flowerWanted;
     private boolean flowerCommandedDown;
+    private long flowerUpAt = 0;
     private State afterFlower = State.IDLE;
     private boolean frontDown;
 
@@ -212,12 +214,15 @@ public class Intake {
                 transferMotor.setTargetPower(flowerWanted && transferOnIntake ? transferIntakePower : 0);
                 backPivot.setTargetPos(backPivotUpPos);
                 if (flowerCommandedDown != flowerWanted || !flowerMechanismServo.inPosition()) {
+                    flowerUpAt = 0;
                     frontPivot.setTargetPos(intakePivotDownPosition);
                     if (frontPivot.inPosition()) {
                         flowerMechanismServo.setTargetPos(flowerWanted ? flowerMechDownPosition : flowerMechUpPosition);
                         flowerCommandedDown = flowerWanted;
                     }
-                } else {
+                } else if (!flowerWanted && flowerUpAt == 0) {
+                    flowerUpAt = now;
+                } else if (flowerWanted || now - flowerUpAt >= FLOWER_UP_WAIT_MS) {
                     frontPivot.setTargetPos(intakePivotUpPosition);
                     if (!flowerWanted && frontPivot.inPosition()) {
                         state = afterFlower;
@@ -385,7 +390,8 @@ public class Intake {
 
     public boolean flowerBusy() {
         return state == State.FLOWER && (flowerCommandedDown != flowerWanted
-                || !flowerMechanismServo.inPosition() || !frontPivot.inPosition());
+                || !flowerMechanismServo.inPosition() || !frontPivot.inPosition()
+                || (!flowerWanted && Math.abs(frontPivot.getTargetPos() - intakePivotUpPosition) > 1e-4));
     }
 
     /*public int getBallCount() { return counter.count(); }
