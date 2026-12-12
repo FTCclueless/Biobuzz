@@ -77,7 +77,7 @@ public class Intake {
     /** Transfer while intaking (LB stage 1). It stalls against the closed blocker, and a stalled motor's
      *  current scales with power: at 1.0 this sagged the battery to ~9 V and starved the flywheel. */
     public static double transferIntakePower = 0.6;
-    public static double transferFeedPower = 1;
+    public static double transferFeedPower = 0.6;
     /** Transfer power while the driver holds the nudge button: low enough not to jam balls into the closed blocker. */
     public static double transferNudgePower = 0.4;
     // Provisional normalized positions. Tune on the assembled mechanism.
@@ -109,7 +109,6 @@ public class Intake {
     public State state = State.IDLE;
     public boolean overridePivotSide = true;
     public boolean pivotSideFront = true;
-    public boolean pivotsUp = false;
     private boolean reversed = false;
     /** The intake tester turns this off, to read the stall current with 4 balls in. */
     public boolean stopWhenFull = true;
@@ -279,9 +278,12 @@ public class Intake {
 
     public void pivotDown(boolean down)
     {
-        frontDown = down && (!pivotsUp || reversed || state == State.EJECT);
+        boolean frontSelected = pivotSide();
+        boolean bothDown = reversed || state == State.EJECT;
+        frontDown = down && (bothDown || frontSelected);
+        boolean backDown = down && (bothDown || !frontSelected);
         frontPivot.setTargetPos(frontDown ? intakePivotDownPosition : intakePivotUpPosition);
-        backPivot.setTargetPos(frontDown ? backPivotDownPos : backPivotUpPos);
+        backPivot.setTargetPos(backDown ? backPivotDownPos : backPivotUpPos);
     }
 
     private void checkRejects(long now, boolean intaking) {

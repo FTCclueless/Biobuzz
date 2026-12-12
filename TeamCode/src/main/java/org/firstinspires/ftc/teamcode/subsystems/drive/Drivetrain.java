@@ -36,6 +36,7 @@ public class Drivetrain {
     public static int POSE_RESET_RETRIES = 10;
 
     public final Follower follower;
+    public final RgbIndicatorLight light1;
     private final Robot robot;
 
     private double[][] pathDrawPoints;
@@ -51,6 +52,7 @@ public class Drivetrain {
         this.robot = robot;
         follower = Constants.create(robot.hardwareMap, robot.hardwareQueue, robot.sensors);
         pinpoint = robot.hardwareMap.get(GoBildaPinpointDriver.class, Constants.pinpointConfig.name.get());
+        light1 = new RgbIndicatorLight(robot.hardwareMap);
     }
 
     public void update() {

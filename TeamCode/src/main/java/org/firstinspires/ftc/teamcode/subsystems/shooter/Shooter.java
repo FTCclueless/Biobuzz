@@ -57,7 +57,7 @@ public class Shooter {
     private long shotPressedAt = 0;
     private boolean manualShot = false, shotBlockerUp = false;
 
-    public static double latchBlockPos = 0.24, latchOpenPos = 0.8;
+    public static double latchBlockPos = 0.3, latchOpenPos = 0.9;
 
     public Vector3 ballTarget;
     public Vector3 targetOverride = null;
@@ -105,7 +105,7 @@ public class Shooter {
         hood = new nPriorityServo(
             new Servo[]{robot.hardwareMap.get(Servo.class, "hood")},
             "hood", nPriorityServo.ServoType.AXON_MINI,
-            0, 1, 0.135,
+            0, 1, 0.18,
             new boolean[] {false},
             6, 7
         );
