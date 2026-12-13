@@ -13,6 +13,7 @@ import org.firstinspires.ftc.teamcode.field.BiobuzzField;
 import org.firstinspires.ftc.teamcode.subsystems.drive.RgbIndicatorLight.Color;
 import org.firstinspires.ftc.teamcode.subsystems.intake.Intake;
 import org.firstinspires.ftc.teamcode.subsystems.shooter.Shooter;
+import org.firstinspires.ftc.teamcode.subsystems.shooter.Turret;
 import org.firstinspires.ftc.teamcode.utils.ButtonToggle;
 import org.firstinspires.ftc.teamcode.utils.Globals;
 import org.firstinspires.ftc.teamcode.utils.Pose2d;
@@ -100,6 +101,7 @@ public class FrontOnlyTele extends LinearOpMode {
         String lastPoseReset = "none";
         int poseResets = 0;
         while (!isStopRequested()) {
+            int resetsBefore = poseResets;
             boolean bothBumpers = gamepad1.left_bumper && gamepad1.right_bumper;
             if (bumpers1.isClicked(bothBumpers)) {
                 if (lbUndo) {
@@ -138,6 +140,7 @@ public class FrontOnlyTele extends LinearOpMode {
                 lastPoseReset = endWall ? "end wall" : "side wall";
                 poseResets++;
             }
+            if (poseResets != resetsBefore) Turret.angleOffsetDegrees = 0;
             robot.drivetrain.drive(gamepad1);
             boolean autoIntakeSide = AUTO_INTAKE_SIDE;
             if (autoIntakeSide && robot.intake.state == Intake.State.INTAKE && intakeReversed) {

@@ -102,6 +102,7 @@ public class Teleop extends LinearOpMode {
         String lastPoseReset = "none";
         int poseResets = 0;
         while (!isStopRequested()) {
+            int resetsBefore = poseResets;
             boolean bothBumpers = gamepad1.left_bumper && gamepad1.right_bumper;
             if (bumpers1.isClicked(bothBumpers)) {
                 if (lbUndo) {
@@ -120,8 +121,8 @@ public class Teleop extends LinearOpMode {
             }
             if (rb2.isClicked(gamepad2.right_bumper)) Flywheel.velOffset += 5;
             if (rt2.isClicked(gamepad2.right_trigger > triggerThresh)) Flywheel.velOffset -= 5;
-            if (lb2.isClicked(gamepad2.left_bumper)) Turret.angleOffsetDegrees += 1;
-            if (lt2.isClicked(gamepad2.left_trigger > triggerThresh)) Turret.angleOffsetDegrees -= 1;
+            if (lb2.isClicked(gamepad2.left_bumper)) Turret.angleOffsetDegrees += 2;
+            if (lt2.isClicked(gamepad2.left_trigger > triggerThresh)) Turret.angleOffsetDegrees -= 2;
             if(down2.isClicked(gamepad2.dpad_down)){    robot.drivetrain.setPoseEstimate(nearestCorner(robot.drivetrain.getPoseEstimate()));
                 gamepad2.rumble(200);
                 lastPoseReset = "corner";
@@ -141,6 +142,7 @@ public class Teleop extends LinearOpMode {
                 lastPoseReset = "side wall";
                 poseResets++;
             }
+            if (poseResets != resetsBefore) Turret.angleOffsetDegrees = 0;
             robot.drivetrain.drive(gamepad1);
             boolean autoIntakeSide = AUTO_INTAKE_SIDE;
             if (autoIntakeSide && robot.intake.state == Intake.State.INTAKE && intakeReversed) {
