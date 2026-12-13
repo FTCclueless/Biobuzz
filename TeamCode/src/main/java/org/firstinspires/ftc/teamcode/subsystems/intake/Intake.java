@@ -80,10 +80,13 @@ public class Intake {
      *  current scales with power: at 1.0 this sagged the battery to ~9 V and starved the flywheel. */
     public static double transferIntakePower = 0.6;
     public static double transferFeedPower = 0.6;
-    /** Right before a shot feeds, the transfer runs backward this long at this power, then forward. */
-    public static long TRANSFER_BACKOFF_MS = 100;
-    public static double TRANSFER_BACKOFF_POWER = -0.3;
-    private long transferFeedStartedAt = -1; // -1: the transfer isn't feeding forward
+    /** When the gate starts opening for a shot, the transfer runs backward this long at this power
+     *  (inside the shooter's TRANSFER_STOP_MS wait), so the ball is off the gate as it lifts. */
+    public static long TRANSFER_BACKOFF_MS = 200;
+    public static double TRANSFER_BACKOFF_POWER = -0.5;
+    private long backoffUntil = 0;
+
+    public void backOffTransfer() { backoffUntil = System.currentTimeMillis() + TRANSFER_BACKOFF_MS; }
     /** Transfer power while the driver holds the nudge button: low enough not to jam balls into the closed blocker. */
     public static double transferNudgePower = 0.4;
     // Provisional normalized positions. Tune on the assembled mechanism.
@@ -209,7 +212,6 @@ public class Intake {
         if (state != State.INTAKE || reversed || slowIntake) fullDetector.reset(); // the next forward intake starts a new check
 
         int direction = 0;
-        if (state != State.FEED) transferFeedStartedAt = -1;
         switch (state) {
             case IDLE:
                 intakeMotor.setTargetPower(0);
@@ -221,12 +223,7 @@ public class Intake {
                 break;
             case FEED:
                 intakeMotor.setTargetPower(rollerFeedPowerOverride == null ? rollerFeedPower : rollerFeedPowerOverride);
-                double feedTransfer = transferFeedPowerOverride == null ? transferFeedPower : transferFeedPowerOverride;
-                // Both shot paths (manualShoot and the SHOOT state) feed through here: back off when the transfer starts.
-                if (feedTransfer <= 0) transferFeedStartedAt = -1;
-                else if (transferFeedStartedAt < 0) transferFeedStartedAt = now;
-                transferMotor.setTargetPower(feedTransfer > 0 && now - transferFeedStartedAt < TRANSFER_BACKOFF_MS
-                        ? TRANSFER_BACKOFF_POWER : feedTransfer);
+                transferMotor.setTargetPower(transferFeedPowerOverride == null ? transferFeedPower : transferFeedPowerOverride);
                 pivotDown(true);
                 break;
             case EJECT:
@@ -271,6 +268,7 @@ public class Intake {
         if (nudgeTransfer && (state == State.IDLE || (state == State.INTAKE && !reversed && !rejecting()))) {
             transferMotor.setTargetPower(transferNudgePower);
         }
+        if (now < backoffUntil) transferMotor.setTargetPower(TRANSFER_BACKOFF_POWER); // any state: the gate is lifting
 
         if (rollerOff) intakeMotor.setTargetPower(0);
 

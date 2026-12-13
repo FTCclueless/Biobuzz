@@ -56,7 +56,7 @@ public class Shooter {
     private long blockerOpenedAt = 0; // nanoTime the blocker was last commanded open, 0 = closed
     /** The real blocker is slower than its servo model: the transfer only starts once it has been told to open
      *  this long ago. One value for every shot: teleop's held button, 2tip, and the state machine's READY -> SHOOT. */
-    public static long TRANSFER_STOP_MS = 900;
+    public static long TRANSFER_STOP_MS = 600;
     private long shotPressedAt = 0;
     private boolean manualShot = false, shotBlockerUp = false, holdTransfer = false, shotArmed = false;
 
@@ -271,7 +271,11 @@ public class Shooter {
         // Once per loop, after the states: READY closes then reopens the blocker within one loop, so only
         // what's left at the end of the loop is what the servo actually gets.
         if (blockerClosedNow()) blockerOpenedAt = 0;
-        else if (blockerOpenedAt == 0) blockerOpenedAt = System.nanoTime();
+        else if (blockerOpenedAt == 0) {
+            blockerOpenedAt = System.nanoTime();
+            // Every shot path opens the gate here. Not in IDLE: an auto's init opens it, and motors can't run in init.
+            if (state != State.IDLE) robot.intake.backOffTransfer();
+        }
         flywheel.update();
         logShot(); // every state: ShooterTester's calibration session runs in TEST
         if (turretKilled) turret.setTargetAngle(0); // after the states, so nothing re-aims it this loop
