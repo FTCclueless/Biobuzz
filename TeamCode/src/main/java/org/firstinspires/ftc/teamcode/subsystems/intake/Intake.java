@@ -60,8 +60,8 @@ public class Intake {
     public static double intakePivotDownPosition = 0.20;
     public static double flowerFrontPivotRaise = 0.03; // front pivot sits this much above down while the flower is out
 
-    public static double backPivotUpPos = 0.688;
-    public static double backPivotDownPos = 0.28;
+    public static double backPivotUpPos = 0.539;
+    public static double backPivotDownPos = 0.128;
     /** Full (4 balls): the next ball stalls the roller and its current jumps. This is the hub's current alert
      *  level at full roller power (scaled down for slower powers); over it for FULL_MS means full. The hub reports
      *  "over" in the bulk read, so checking it costs no loop time. Tune with SHOW_INTAKE_AMPS. */
@@ -80,6 +80,10 @@ public class Intake {
      *  current scales with power: at 1.0 this sagged the battery to ~9 V and starved the flywheel. */
     public static double transferIntakePower = 0.6;
     public static double transferFeedPower = 0.6;
+    /** Right before a shot feeds, the transfer runs backward this long at this power, then forward. */
+    public static long TRANSFER_BACKOFF_MS = 100;
+    public static double TRANSFER_BACKOFF_POWER = -0.3;
+    private long transferFeedStartedAt = -1; // -1: the transfer isn't feeding forward
     /** Transfer power while the driver holds the nudge button: low enough not to jam balls into the closed blocker. */
     public static double transferNudgePower = 0.4;
     // Provisional normalized positions. Tune on the assembled mechanism.
@@ -205,6 +209,7 @@ public class Intake {
         if (state != State.INTAKE || reversed || slowIntake) fullDetector.reset(); // the next forward intake starts a new check
 
         int direction = 0;
+        if (state != State.FEED) transferFeedStartedAt = -1;
         switch (state) {
             case IDLE:
                 intakeMotor.setTargetPower(0);
@@ -216,7 +221,12 @@ public class Intake {
                 break;
             case FEED:
                 intakeMotor.setTargetPower(rollerFeedPowerOverride == null ? rollerFeedPower : rollerFeedPowerOverride);
-                transferMotor.setTargetPower(transferFeedPowerOverride == null ? transferFeedPower : transferFeedPowerOverride);
+                double feedTransfer = transferFeedPowerOverride == null ? transferFeedPower : transferFeedPowerOverride;
+                // Both shot paths (manualShoot and the SHOOT state) feed through here: back off when the transfer starts.
+                if (feedTransfer <= 0) transferFeedStartedAt = -1;
+                else if (transferFeedStartedAt < 0) transferFeedStartedAt = now;
+                transferMotor.setTargetPower(feedTransfer > 0 && now - transferFeedStartedAt < TRANSFER_BACKOFF_MS
+                        ? TRANSFER_BACKOFF_POWER : feedTransfer);
                 pivotDown(true);
                 break;
             case EJECT:

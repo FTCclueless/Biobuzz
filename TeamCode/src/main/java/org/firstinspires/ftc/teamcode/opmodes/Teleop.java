@@ -55,9 +55,6 @@ public class Teleop extends LinearOpMode {
         ButtonToggle lt2 = new ButtonToggle();
         ButtonToggle xHold2 = new ButtonToggle();
         ButtonToggle a1 = new ButtonToggle();
-        ButtonToggle x1 = new ButtonToggle();
-        ButtonToggle y1 = new ButtonToggle();
-        ButtonToggle b1 = new ButtonToggle();
         ButtonToggle bumpers1 = new ButtonToggle();
         ButtonToggle left1 = new ButtonToggle();
         ButtonToggle right1 = new ButtonToggle();
@@ -79,7 +76,6 @@ public class Teleop extends LinearOpMode {
         boolean lbUndo = false;
         boolean undoTransfer = false, undoSlow = false, undoReversed = false;
         Intake.State undoState = Intake.State.IDLE;
-        Shooter.Dist lastPreset = null;
         boolean flywheelOn = false;
         boolean atSpeedRumble = false;
         boolean confirmation = true;
@@ -202,12 +198,12 @@ public class Teleop extends LinearOpMode {
                 robot.shooter.reqShoot(false);
                 robot.shooter.reqAim(false);
                 robot.shooter.reqStop(false);
-                flywheelOn = false;
-                atSpeedRumble = false;
+                flywheelOn = true;
+                atSpeedRumble = true;
                 confirmation = true;
-                lastPreset = null;
                 robot.shooter.setManual(true);
                 robot.shooter.turretTrackInManual = false;
+                robot.shooter.setShooter(Shooter.Dist.MID); // manual: a fixed speed (MID table row), trimmed with dpad up/down
                 gamepad1.rumble(500);
                 gamepad2.rumble(500);
             }
@@ -221,7 +217,6 @@ public class Teleop extends LinearOpMode {
                 flywheelOn = false;
                 atSpeedRumble = false;
                 confirmation = true;
-                lastPreset = null;
                 robot.shooter.setManual(false);
                 robot.shooter.setShooter(Shooter.Dist.OFF);
                 gamepad1.rumble(500);
@@ -234,12 +229,12 @@ public class Teleop extends LinearOpMode {
                 robot.shooter.reqShoot(false);
                 robot.shooter.reqAim(false);
                 robot.shooter.reqStop(false);
-                flywheelOn = false;
-                atSpeedRumble = false;
+                flywheelOn = true;
+                atSpeedRumble = true;
                 confirmation = true;
-                lastPreset = null;
                 robot.shooter.turretTrackInManual = true;
                 robot.shooter.setManual(true);
+                robot.shooter.setShooter(Shooter.Dist.MID); // manual: a fixed speed (MID table row), trimmed with dpad up/down
                 gamepad1.rumble(500);
                 gamepad2.rumble(500);
             }
@@ -255,33 +250,6 @@ public class Teleop extends LinearOpMode {
             Shooter.forceUpdateVelBool = gamepad2.right_bumper; // DECODE's hold-RB boost, at the table's fastest row
             if (gamepad2.right_bumper) Shooter.forceUpdateVel = robot.shooter.maxTableFlywheel();
 
-            boolean preset1 = x1.isClicked(gamepad1.x);
-            boolean preset2 = y1.isClicked(gamepad1.y);
-            boolean preset3 = b1.isClicked(gamepad1.b && !gamepad1.start);
-            Shooter.Dist picked = preset1 ? Shooter.Dist.CLOSE
-                    : preset2 ? Shooter.Dist.MID
-                    : preset3 ? Shooter.Dist.FAR : null;
-            if (picked != null) {
-                if (robot.shooter.state != Shooter.State.TEST) {
-                    robot.shooter.reqShoot(false);
-                    robot.shooter.reqAim(false);
-                    robot.shooter.reqStop(false);
-                    robot.shooter.setManual(true);
-                    lastPreset = null;
-                }
-                if (picked == lastPreset) {
-                    robot.shooter.setShooter(Shooter.Dist.OFF);
-                    flywheelOn = false;
-                    atSpeedRumble = false;
-                    lastPreset = null;
-                } else {
-                    robot.shooter.setShooter(picked);
-                    flywheelOn = true;
-                    atSpeedRumble = true;
-                    confirmation = true;
-                    lastPreset = picked;
-                }
-            }
 
             if (robot.shooter.state == Shooter.State.TEST) {
                 if (atSpeedRumble && confirmation) {
@@ -357,7 +325,6 @@ public class Teleop extends LinearOpMode {
             telemetry.addData("alliance (dpad left)", Globals.isRed ? "RED" : "BLUE");
             telemetry.addData("transfer intake power (dpad right)", "%.2f", Intake.transferIntakePower);
             telemetry.addData("latch closed (dpad up/down)", "%.2f", Shooter.latchBlockPos);
-            telemetry.addData("preset", lastPreset == null ? "none" : lastPreset);
             telemetry.addData("intakeReversed", intakeReversed);
             // The current intake exposes intakeMotor rather than the reference's roller.
             telemetry.addData("intakePower", robot.intake.intakeMotor.getPower());

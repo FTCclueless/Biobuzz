@@ -60,7 +60,7 @@ public class Shooter {
     private long shotPressedAt = 0;
     private boolean manualShot = false, shotBlockerUp = false, holdTransfer = false, shotArmed = false;
 
-    public static double latchBlockPos = 0.26, latchOpenPos = 0.9;
+    public static double latchBlockPos = 0.24, latchOpenPos = 0.9;
 
     public Vector3 ballTarget;
     public Vector3 targetOverride = null;
@@ -94,7 +94,6 @@ public class Shooter {
     public Shooter(Robot robot) {
         this.robot = robot;
         forceUpdateVelBool = false; // static: teleop stopped with the override held would leak it into auto
-        Flywheel.velOffset = 0;
 
         this.flywheel = new Flywheel(robot);
         this.turret = new Turret(robot);
