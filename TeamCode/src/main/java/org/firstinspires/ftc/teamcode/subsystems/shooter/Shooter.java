@@ -94,6 +94,7 @@ public class Shooter {
     public Shooter(Robot robot) {
         this.robot = robot;
         forceUpdateVelBool = false; // static: teleop stopped with the override held would leak it into auto
+        Flywheel.velOffset = 0;
 
         this.flywheel = new Flywheel(robot);
         this.turret = new Turret(robot);

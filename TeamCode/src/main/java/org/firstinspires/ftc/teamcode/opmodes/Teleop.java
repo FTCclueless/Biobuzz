@@ -12,6 +12,7 @@ import org.firstinspires.ftc.teamcode.Robot;
 import org.firstinspires.ftc.teamcode.field.BiobuzzField;
 import org.firstinspires.ftc.teamcode.subsystems.drive.RgbIndicatorLight.Color;
 import org.firstinspires.ftc.teamcode.subsystems.intake.Intake;
+import org.firstinspires.ftc.teamcode.subsystems.shooter.Flywheel;
 import org.firstinspires.ftc.teamcode.subsystems.shooter.Shooter;
 import org.firstinspires.ftc.teamcode.utils.ButtonToggle;
 import org.firstinspires.ftc.teamcode.utils.Globals;
@@ -118,12 +119,8 @@ public class Teleop extends LinearOpMode {
                 lastPoseReset = "corner";
                 poseResets++;
             }
-            if (down2.isClicked(gamepad2.dpad_down)) {
-                robot.drivetrain.setPoseEstimate(nearestCorner(robot.drivetrain.getPoseEstimate()));
-                gamepad2.rumble(200);
-                lastPoseReset = "corner";
-                poseResets++;
-            }
+            if (down2.isClicked(gamepad2.dpad_down)) Flywheel.velOffset -= 5;
+            if (up2.isClicked(gamepad2.dpad_up)) Flywheel.velOffset += 5;
             boolean zeroLb = lb2.isClicked(gamepad2.left_bumper);
             boolean zeroX = xHold2.isClicked(x2.isHeld(gamepad2.x, 500)); // hold X half a second, once per hold
             if (zeroLb || zeroX) {
@@ -133,11 +130,10 @@ public class Teleop extends LinearOpMode {
                 poseResets++;
             }
             boolean sideWall = left2.isClicked(gamepad2.dpad_left || gamepad2.dpad_right);
-            boolean endWall = up2.isClicked(gamepad2.dpad_up);
-            if (sideWall || endWall) {
-                robot.drivetrain.setPoseEstimate(Teleop.wallReset(robot.drivetrain.getPoseEstimate(), endWall));
+            if (sideWall) {
+                robot.drivetrain.setPoseEstimate(Teleop.wallReset(robot.drivetrain.getPoseEstimate(), false));
                 gamepad2.rumble(200);
-                lastPoseReset = endWall ? "end wall" : "side wall";
+                lastPoseReset = "side wall";
                 poseResets++;
             }
             robot.drivetrain.drive(gamepad1);
@@ -343,6 +339,7 @@ public class Teleop extends LinearOpMode {
             telemetry.addData("table velocity / hood", "%.0f in/s / %.2f",
                     robot.shooter.minFlywheelVelocity, robot.shooter.targetHoodAngle);
             telemetry.addData("flywheelOn (manual)", flywheelOn);
+            telemetry.addData("flywheel adjust (gp2 dpad up/down)", "%+.0f", Flywheel.velOffset);
             telemetry.addData("flywheelAtVel", robot.shooter.atVel());
             telemetry.addData("turret", robot.shooter.turretKilled ? "KILLED (held at 0)" : "tracking");
             telemetry.addData("turret (deg)", "%.1f / %.1f%s", Math.toDegrees(robot.shooter.turret.getAngle()),

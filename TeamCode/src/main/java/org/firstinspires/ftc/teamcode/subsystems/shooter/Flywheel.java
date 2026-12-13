@@ -109,6 +109,8 @@ public class Flywheel {
     private double loopEst = 0, builtDt;
 
     private double targetVelocity = 0.0;
+    private double baseTarget = 0.0;
+    public static double velOffset = 0;
     private double rampedTarget = 0.0;
     private double filteredVelocity = 0.0;
     private double lastReference = 0.0;
@@ -168,6 +170,7 @@ public class Flywheel {
     }
 
     public void update() {
+        targetVelocity = withOffset();
         // The first loop's loopTime spans since boot; a pause can be long too. Neither is a real step.
         boolean realStep = robot.sensors.loopTime > 0 && robot.sensors.loopTime < 0.1;
         double dt = realStep ? robot.sensors.loopTime : CONTROL_DT;
@@ -308,7 +311,12 @@ public class Flywheel {
 
     public int getTotalShots() { return totalShots; }
 
-    public void setTargetVelocity(double targetVelocity) { this.targetVelocity = targetVelocity; }
+    public void setTargetVelocity(double targetVelocity) {
+        baseTarget = targetVelocity;
+        this.targetVelocity = withOffset();
+    }
+
+    private double withOffset() { return baseTarget > 1.0 ? Math.max(0, baseTarget + velOffset) : baseTarget; }
 
     public double getFilteredVelocity() { return filteredVelocity; }
 
