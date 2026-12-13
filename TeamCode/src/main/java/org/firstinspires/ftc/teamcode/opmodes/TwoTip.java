@@ -8,6 +8,7 @@ import com.pedropathing.math.Pose;
 import com.pedropathing.paths.Path;
 import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
 
+import org.firstinspires.ftc.teamcode.field.BiobuzzField;
 import org.firstinspires.ftc.teamcode.pedroPathing.Constants;
 import org.firstinspires.ftc.teamcode.subsystems.shooter.Shooter;
 
@@ -19,10 +20,14 @@ public class TwoTip extends PedroAutoBase {
     public static long SHOT_MS = 2000;
     public static long SHOT_READY_TIMEOUT_MS = 2500;
     public static double GARDEN_EXTRA_IN = 1;
-    public static long GARDEN_WAIT_MS = 1000;
-    public static double FLOWER_LIFT = 0.1;
-    public static long FLOWER_LIFT_WAIT_MS = 750;
-    public static long FLOWER_LOWER_MS = 300;
+    public static long GARDEN_WAIT_MS = 400;
+    public static long GARDEN_SHOT_WAIT_MS = 200; // shot after the garden: transfer waits this long after arriving
+    public static double FLOWER_LIFT = 0.05;
+    /** First shot from the top flower: the hive's other cell, so the turret swings most of a turn. The gate opens
+     *  at once but the transfer waits this long (it's slower than its model says). */
+    public static long TURRET_SWING_MS = 1000;
+    public static long FLOWER_LIFT_WAIT_MS = 400;
+    public static long FLOWER_LOWER_MS = 200;
     public static long NUDGE_TIMEOUT_MS = 1000;
 
     @Override
@@ -41,8 +46,18 @@ public class TwoTip extends PedroAutoBase {
     }
 
     @Override
+    protected boolean blockerOpenInInit() {
+        return true;
+    }
+
+    @Override
+    protected boolean intakesDown() {
+        return true;
+    }
+
+    @Override
     protected Pose startPose() {
-        return p(55.625, 11.5625, 270);
+        return p(72 - 16.62, 72 - 60.03, 270); // measured on the field: x 60.03, y -16.62 (Pedro x = y + 72, y = 72 - x)
     }
 
     @Override
@@ -51,44 +66,40 @@ public class TwoTip extends PedroAutoBase {
         Pose garden = p(7.625, 11.625, 270);
         Pose shot1 = p(35.21441303741066, 23.040101693490698, 270);
         Pose topFlower = p(46.75, 118.75, 90);
-        Pose topFlowerIn = p(46.75, 126.875, 90);
+        Pose topFlowerIn = p(46.75, 128.5, 90);
         Pose gardenIn = p(7.625, 11.625 - GARDEN_EXTRA_IN, 270);
-        Pose leftStage = p(23.338064236111112, 47.092033920940175, 180);
-        Pose leftFlower = p(13.660062793911909, 47.06583707342645, 180);
+        // Each flower: where the robot lines up, then <name>In where it pushes to. The left one pushes along Pedro x,
+        // the top one along Pedro y.
+        Pose leftFlower = p(23.338064236111112, 47.092033920940175, 180);
+        Pose leftFlowerIn = p(15.0, 47.06583707342645, 180);
         Pose park = p(10.75, 94.75, 90);
 
-        robot.intake.manualPivots = true;
-        shoot(FIRST_SHOT_MS);
+        // Not picking up from the garden or a flower = intake only, transfer off (teleop's second LB stage).
+        if (!PATHS_ONLY) slowIntake();
+        shoot(FIRST_SHOT_MS, 0);
 
         go(curve(start, p(4.75, 28.75, 0), garden).constant(facing(270)));
         nudge(garden, gardenIn);
         pause(GARDEN_WAIT_MS);
 
-        go(line(gardenIn, shot1).constant(facing(270)));
-        shoot(SHOT_MS);
+        armShot(); // done intaking: transfer's off, so open the gate on the way and the shot feeds on arrival
+        travel(line(gardenIn, shot1).constant(facing(270)));
+        shoot(SHOT_MS, GARDEN_SHOT_WAIT_MS);
 
-        go(line(shot1, leftStage).linear(shot1.heading(), leftStage.heading()));
-        flower(true);
-        pushInto(leftStage, leftFlower, FLOWER_PICK_MS);
-        flower(false);
-        follow(line(leftFlower, leftStage).constant(facing(180)));
+        go(line(shot1, leftFlower).linear(shot1.heading(), leftFlower.heading()));
+        pickFlower(leftFlower, leftFlowerIn, false);
 
-        go(curve(leftStage, p(40.30136332752901, 44.496038598812184, 0),
+        preAim(topFlower); // the other hive cell: start the turret's swing now, not when the robot crosses the middle
+        travel(curve(leftFlower, p(40.30136332752901, 44.496038598812184, 0),
                 p(19.963174412393165, 102.9550547542735, 0), topFlower)
-                .linear(leftStage.heading(), topFlower.heading()));
-        shoot(SHOT_MS);
+                .linear(leftFlower.heading(), topFlower.heading()));
+        robot.shooter.targetOverride = null;
+        shoot(SHOT_MS, TURRET_SWING_MS);
 
-        flower(true);
-        pushInto(topFlower, topFlowerIn, 0);
-        robot.intake.setFlowerLift(FLOWER_LIFT);
-        pause(FLOWER_LIFT_WAIT_MS);
-        robot.intake.setFlowerLift(0);
-        pause(FLOWER_LOWER_MS);
-        follow(line(topFlowerIn, topFlower).constant(facing(90)));
-        flower(false);
-        shoot(SHOT_MS);
+        pickFlower(topFlower, topFlowerIn, true);
+        shoot(SHOT_MS, 0);
 
-        go(line(topFlower, park).constant(facing(90)));
+        travel(line(topFlower, park).constant(facing(90)));
     }
 
     private void nudge(Pose from, Pose to) {
@@ -98,25 +109,61 @@ public class TwoTip extends PedroAutoBase {
         if (robot.drivetrain.isBusy()) robot.drivetrain.stop();
     }
 
-    private void shoot(long ms) {
+    /**
+     * Both flowers, the same way: flower down (back intake up first), drive in, lift it a little and wait, lower
+     * it, back out to the stage, then retract all the way. armForShot: a shot follows here, so the back-out runs
+     * the roller only (transfer off) with the gate already open.
+     */
+    private void pickFlower(Pose stage, Pose spot, boolean armForShot) {
+        if (!PATHS_ONLY) fullIntake(); // intaking: roller and transfer
+        flower(true);
+        pushInto(stage, spot, 0);
+        if (!PATHS_ONLY) robot.intake.setFlowerLift(FLOWER_LIFT);
+        pause(FLOWER_LIFT_WAIT_MS);
+        if (!PATHS_ONLY) robot.intake.setFlowerLift(0);
+        pause(FLOWER_LOWER_MS);
+        if (armForShot && !PATHS_ONLY) {
+            robot.intake.transferOnIntake = false; // the flower keeps the roller on and stays down meanwhile
+            armShot();
+        }
+        follow(line(spot, stage).constant(spot.heading()));
+        flower(false);
+        if (!PATHS_ONLY) slowIntake();
+    }
+
+    /** For the drive to spot: aim at the hive cell on spot's side (what nearest-cell picks once there), so the
+     *  turret swings during the drive. Clear targetOverride on arrival. */
+    private void preAim(Pose spot) {
+        if (!PATHS_ONLY) robot.shooter.targetOverride = BiobuzzField.hiveCell(red(), 72 - spot.y() >= 0 ? 1 : -1); // field x = 72 - Pedro y
+    }
+
+    private void armShot() {
+        if (!PATHS_ONLY) robot.shooter.armShot(true);
+    }
+
+    /** Shoot for ms once READY; for the first waitMs the gate is open but the transfer stays at 0. */
+    private void shoot(long ms, long waitMs) {
         if (PATHS_ONLY || !opModeIsActive()) return;
         Shooter shooter = robot.shooter;
         robot.waitWhileWithTimeout(() -> shooter.state != Shooter.State.READY, SHOT_READY_TIMEOUT_MS);
         if (!opModeIsActive()) return;
         if (shooter.state != Shooter.State.READY) {
+            shooter.armShot(false);
             telemetry.log().add("2tip skipped: %s, flywheel %.0f / %.0f",
                     shooter.state,
                     shooter.flywheel.getFilteredVelocity(), shooter.flywheel.getTargetVelocity());
             telemetry.update();
             return;
         }
-        long end = System.currentTimeMillis() + ms;
+        long feedAt = System.currentTimeMillis() + waitMs;
+        long end = feedAt + ms;
         while (opModeIsActive() && System.currentTimeMillis() < end) {
-            shooter.manualShoot();
+            shooter.manualShoot(System.currentTimeMillis() >= feedAt);
             robot.update();
         }
+        shooter.armShot(false);
         shooter.setShooterBlocker(true);
-        robot.intake.stop();
+        slowIntake();
         robot.update();
     }
 
@@ -127,6 +174,13 @@ public class TwoTip extends PedroAutoBase {
         }
         slowIntake();
         follow(path, FULL_INTAKE_AT, this::fullIntake);
+    }
+
+    /** Any drive that isn't into the garden or a flower, as teleop does: intake only, transfer stopped. A transfer
+     *  still running at a shot presses a ball into the gate, and it fires the moment the gate opens. */
+    private void travel(Path path) {
+        if (!PATHS_ONLY) slowIntake();
+        follow(path);
     }
 
     private void slowIntake() {

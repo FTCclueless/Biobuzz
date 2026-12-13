@@ -93,7 +93,7 @@ public class BlueLeaveShoot extends LinearOpMode {
         robot.shooter.reqShoot(true);
         // Only feeding time counts: the blocker opening and a hive flip don't use up the volley.
         long left = SHOOT_MS, last = System.currentTimeMillis(),
-                giveUpAt = last + Shooter.BLOCKER_OPEN_MS + SHOOT_MS + HIVE_HOLD_LIMIT_MS;
+                giveUpAt = last + Shooter.TRANSFER_STOP_MS + SHOOT_MS + HIVE_HOLD_LIMIT_MS;
         while (left > 0 && opModeIsActive() && System.currentTimeMillis() < giveUpAt) {
             robot.update();
             long now = System.currentTimeMillis();

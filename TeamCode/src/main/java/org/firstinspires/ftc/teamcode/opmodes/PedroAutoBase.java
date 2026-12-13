@@ -65,6 +65,16 @@ public abstract class PedroAutoBase extends LinearOpMode {
         return false;
     }
 
+    /** Shot blocker open (up) during init; it closes as usual once the auto starts. */
+    protected boolean blockerOpenInInit() {
+        return false;
+    }
+
+    /** Both intakes held down from init on, idle included. */
+    protected boolean intakesDown() {
+        return false;
+    }
+
     protected Pose p(double pedroX, double pedroY, double pedroHeadingDeg) {
         Pose field = PedroCoords.toField(pedroX, pedroY, pedroHeadingDeg);
         return red ? field : PedroCoords.mirror(field);
@@ -87,7 +97,8 @@ public abstract class PedroAutoBase extends LinearOpMode {
         robot = new Robot(hardwareMap, true);
         robot.setStopChecker(this::isStopRequested);
         robot.shooter.turretKilled = !TURRET_IN_AUTO;
-        robot.shooter.setShooterBlocker(true);
+        robot.shooter.blockerOpenWhileIdle = blockerOpenInInit();
+        robot.shooter.setShooterBlocker(!blockerOpenInInit());
         if (vision() && robot.balls == null) {
             try {
                 robot.balls = new BallDetection(hardwareMap);
@@ -102,6 +113,7 @@ public abstract class PedroAutoBase extends LinearOpMode {
         robot.drivetrain.setPoseEstimate(startPose);
         Globals.AUTO_ENDING_POSE = startPose.clone();
         robot.shooter.turretTrackWhileIdle = preAimTurret() && !PATHS_ONLY && TURRET_IN_AUTO;
+        robot.intake.manualPivots = intakesDown();
 
         while (opModeInInit()) {
             robot.update();
@@ -116,6 +128,7 @@ public abstract class PedroAutoBase extends LinearOpMode {
         }
         if (isStopRequested()) return;
         startedAt = System.currentTimeMillis();
+        robot.shooter.blockerOpenWhileIdle = false;
 
         if (!PATHS_ONLY) {
             robot.shooter.setManual(false);
@@ -226,7 +239,7 @@ public abstract class PedroAutoBase extends LinearOpMode {
         robot.shooter.reqShoot(true);
         long left = SHOOT_MS;
         long last = System.currentTimeMillis();
-        long giveUpAt = last + Shooter.BLOCKER_OPEN_MS + SHOOT_MS + HIVE_HOLD_LIMIT_MS;
+        long giveUpAt = last + Shooter.TRANSFER_STOP_MS + SHOOT_MS + HIVE_HOLD_LIMIT_MS;
         while (left > 0 && opModeIsActive() && System.currentTimeMillis() < giveUpAt) {
             robot.update();
             long now = System.currentTimeMillis();

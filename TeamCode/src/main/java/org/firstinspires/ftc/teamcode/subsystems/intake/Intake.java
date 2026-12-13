@@ -17,6 +17,7 @@ import org.firstinspires.ftc.teamcode.utils.Globals;
 import org.firstinspires.ftc.teamcode.utils.LogUtil;
 import org.firstinspires.ftc.teamcode.utils.RunMode;
 import org.firstinspires.ftc.teamcode.utils.TelemetryUtil;
+import org.firstinspires.ftc.teamcode.utils.priority.PriorityDevice;
 import org.firstinspires.ftc.teamcode.utils.priority.PriorityMotor;
 import org.firstinspires.ftc.teamcode.utils.priority.nPriorityServo;
 
@@ -57,6 +58,7 @@ public class Intake {
 
     public static double intakePivotUpPosition = 0.35;
     public static double intakePivotDownPosition = 0.20;
+    public static double flowerFrontPivotRaise = 0.03; // front pivot sits this much above down while the flower is out
 
     public static double backPivotUpPos = 0.688;
     public static double backPivotDownPos = 0.28;
@@ -82,8 +84,12 @@ public class Intake {
     public static double transferNudgePower = 0.4;
     // Provisional normalized positions. Tune on the assembled mechanism.
     public static double flowerMechUpPosition = 0.55;
-    public static double flowerMechDownPosition = 0.92;
+    public static double flowerMechDownPosition = 0.88;
     public static long FLOWER_UP_WAIT_MS = 300;
+    /** The real flower swings slower than its servo model: autos wait at least this long after it's commanded. */
+    public static long FLOWER_SWING_MS = 750;
+    /** How long the back intake takes to really get up after it's told to: the flower waits this long before swinging. */
+    public static long BACK_UP_MS = 600;
 
     public static double PRESENT_CM = 4.0;
     public static boolean BEAM_ACTIVE_LOW = true;
@@ -139,6 +145,8 @@ public class Intake {
     private boolean flowerWanted;
     private boolean flowerCommandedDown;
     private long flowerUpAt = 0;
+    private long flowerSwungAt = 0; // ms the flower was last commanded up or down
+    private long backUpAt = 0; // ms the back intake was last told to go up
     private double flowerLift = 0;
     private boolean flowerSettled = false;
     private State afterFlower = State.IDLE;
@@ -168,6 +176,11 @@ public class Intake {
                 1, backPivotUpPos, new boolean[]{false}, 6, 7);
 
         robot.hardwareQueue.addDevices(intakeMotor, flowerMechanismServo, backPivot, frontPivot, transferMotor);
+        // In auto each of these gets one write per move. If the hub missed it, it was never sent again (the target
+        // doesn't change), so the back intake could stay down under the flower. Resend; over 500 ms like the flywheel.
+        for (PriorityDevice d : new PriorityDevice[]{flowerMechanismServo, frontPivot, backPivot}) {
+            d.setCritical(true).setMaxStaleness(0.55);
+        }
 
         sensors[Side.LEFT.ordinal()] = new EntranceSensor(robot, LEFT_SENSOR);
         sensors[Side.RIGHT.ordinal()] = new EntranceSensor(robot, RIGHT_SENSOR);
@@ -214,24 +227,27 @@ public class Intake {
             case FLOWER:
                 intakeMotor.setTargetPower(flowerWanted ? rollerIntakePower : 0);
                 transferMotor.setTargetPower(flowerWanted && transferOnIntake ? transferIntakePower : 0);
-                backPivot.setTargetPos(backPivotUpPos);
+                setBackPivot(backPivotUpPos);
                 if (flowerCommandedDown != flowerWanted || (!flowerSettled && !flowerMechanismServo.inPosition())) {
                     flowerUpAt = 0;
                     flowerSettled = false;
-                    frontPivot.setTargetPos(intakePivotDownPosition);
-                    if (frontPivot.inPosition() && backPivot.inPosition()) { // back must be up before the flower swings
+                    frontPivot.setTargetPos(intakePivotDownPosition + flowerFrontPivotRaise);
+                    // The flower can't get past the back intake until it's really up, and the real servo is slower than its model.
+                    if (frontPivot.inPosition() && backPivot.inPosition() && now - backUpAt >= BACK_UP_MS) {
                         flowerMechanismServo.setTargetPos(flowerWanted ? flowerMechDownPosition : flowerMechUpPosition);
+                        if (flowerCommandedDown != flowerWanted) flowerSwungAt = now;
                         flowerCommandedDown = flowerWanted;
                     }
                 } else if (!flowerWanted && flowerUpAt == 0) {
                     flowerUpAt = now;
-                } else if (flowerWanted || now - flowerUpAt >= FLOWER_UP_WAIT_MS) {
+                } else if (flowerWanted || (now - flowerUpAt >= FLOWER_UP_WAIT_MS
+                        && now - flowerSwungAt >= FLOWER_SWING_MS)) { // the real flower must be up before the pivots move under it
                     if (flowerWanted) {
                         flowerSettled = true;
                         flowerMechanismServo.setTargetPos(flowerMechDownPosition - flowerLift);
                     }
                     // The front intake is on the flower's side: it stays down under a lowered flower, up only once it's raised.
-                    frontPivot.setTargetPos(flowerWanted ? intakePivotDownPosition : intakePivotUpPosition);
+                    frontPivot.setTargetPos(flowerWanted ? intakePivotDownPosition + flowerFrontPivotRaise : intakePivotUpPosition);
                     if (!flowerWanted && frontPivot.inPosition()) {
                         state = afterFlower;
                         afterFlower = State.IDLE;
@@ -300,7 +316,13 @@ public class Intake {
         if (manualPivots) down = true;
         frontDown = down && (!pivotsUp || reversed || state == State.EJECT);
         frontPivot.setTargetPos(frontDown ? intakePivotDownPosition : intakePivotUpPosition);
-        backPivot.setTargetPos(frontDown && !backDisabled ? backPivotDownPos : backPivotUpPos);
+        setBackPivot(frontDown && !backDisabled ? backPivotDownPos : backPivotUpPos);
+    }
+
+    private void setBackPivot(double pos) {
+        boolean wasUp = Math.abs(backPivot.getTargetPos() - backPivotUpPos) < 1e-4;
+        if (!wasUp && Math.abs(pos - backPivotUpPos) < 1e-4) backUpAt = System.currentTimeMillis();
+        backPivot.setTargetPos(pos);
     }
 
     private void checkRejects(long now, boolean intaking) {
@@ -404,6 +426,7 @@ public class Intake {
 
     public boolean flowerBusy() {
         return state == State.FLOWER && (flowerCommandedDown != flowerWanted
+                || System.currentTimeMillis() - flowerSwungAt < FLOWER_SWING_MS
                 || !flowerMechanismServo.inPosition() || !frontPivot.inPosition()
                 || (!flowerWanted && Math.abs(frontPivot.getTargetPos() - intakePivotUpPosition) > 1e-4));
     }
@@ -446,6 +469,8 @@ public class Intake {
         if (SHOW_INTAKE_AMPS) TelemetryUtil.packet.put("Intake : amps", intakeMotor.getCurrent());
         TelemetryUtil.packet.put("Intake : reversed", reversed);
         TelemetryUtil.packet.put("Intake : flower target", flowerMechanismServo.getTargetPos());
+        TelemetryUtil.packet.put("Intake : back pivot target", backPivot.getTargetPos());
+        TelemetryUtil.packet.put("Intake : flower busy", flowerBusy());
         LogUtil.intakeState.set(state.toString());
         LogUtil.intakeReversed.set(reversed);
     }

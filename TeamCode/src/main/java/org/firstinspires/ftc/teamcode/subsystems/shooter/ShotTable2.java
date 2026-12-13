@@ -12,15 +12,15 @@ public class ShotTable2 {
     public ShotTable2() {
         // TODO Find new values. These are placeholders.
 
-        table.put( 60.0, new ShotPoint(455)
-                .addValue(455, Math.toRadians(2))
+        table.put( 60.0, new ShotPoint(450)
+                .addValue(450, Math.toRadians(2))
         );
 
         table.put( 56.0, new ShotPoint(435)
-                .addValue(440, Math.toRadians(2))
+                .addValue(435, Math.toRadians(2))
         );
-        table.put( 45.0, new ShotPoint(415)
-                .addValue(415, Math.toRadians(10))
+        table.put( 45.0, new ShotPoint(410)
+                .addValue(410, Math.toRadians(10))
         );
 
         table.put( 35.0, new ShotPoint(400)
@@ -52,6 +52,13 @@ public class ShotTable2 {
             if (shotPoint == null) return 0.0;
             return shotPoint.flywheelTargetVel;
         });
+    }
+
+    /** The slowest wheel target of any row (0 if empty): every shot needs at least this much. */
+    public double getMinFlywheel() {
+        double min = Double.MAX_VALUE;
+        for (ShotPoint p : table.values()) min = Math.min(min, p.flywheelTargetVel);
+        return table.isEmpty() ? 0 : min;
     }
 
     /** {slowest, fastest} wheel speed measured around this distance: angles outside it are clamped, not real. */

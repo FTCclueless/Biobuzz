@@ -34,8 +34,9 @@ public class Globals {
     public static double ROBOT_LENGTH = 18.0;
     public static double ROBOT_BACK_LENGTH = 6.2;
     public static double ROBOT_FORWARD_LENGTH = 7.4;
-    public static double CENTER_TO_BACK = 13.625;
-    public static double CENTER_TO_SIDE = 7.6875;
+    // Corner reset: measured, the red corner pose is (62.91, -59.47) and blue's is its mirror.
+    public static double CENTER_TO_BACK = 72 - 59.47;
+    public static double CENTER_TO_SIDE = 72 - 62.91;
     public static boolean RED_CORNER_PLUS_X = true;
     public static int BALL_PATTERN = 0;
     public static Pose2d ROBOT_POSITION = new Pose2d(0,0,0);

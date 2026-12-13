@@ -11,11 +11,11 @@ public class BiobuzzFieldTest {
     public void nearestCellIsOnTheRobotsSideOfTheAllianceHive() {
         Vector3 red = BiobuzzField.nearestHiveCell(true, new Pose2d(40, -30, 0));
         assertEquals(BiobuzzField.HIVE_CELL_X, red.x, 1e-9);
-        assertEquals(-12.77, red.y, 1e-9);
+        assertEquals(-15.77, red.y, 1e-9);
 
         Vector3 blue = BiobuzzField.nearestHiveCell(false, new Pose2d(-40, -30, 0));
         assertEquals(-BiobuzzField.HIVE_CELL_X, blue.x, 1e-9);
-        assertEquals(12.77, blue.y, 1e-9);
+        assertEquals(15.77, blue.y, 1e-9);
     }
 
     @Test

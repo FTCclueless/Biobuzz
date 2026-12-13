@@ -8,15 +8,22 @@ import org.junit.Test;
 
 public class TeleopCornerTest {
     @Test
-    public void snapsToNearestCornerWithRobotFootprint() {
-        double l = Globals.ROBOT_LENGTH / 2, w = Globals.ROBOT_WIDTH / 2;
-        Pose2d p = Teleop.nearestCorner(new Pose2d(-60, 55, 0.1)); // facing +x: length along x
-        assertEquals(-72 + l, p.x, 1e-9);
-        assertEquals(72 - w, p.y, 1e-9);
-        assertEquals(0.1, p.heading, 1e-9);
+    public void snapsToTheMeasuredAllianceCorner() {
+        boolean wasRed = Globals.isRed;
+        try {
+            Globals.isRed = true;
+            Pose2d red = Teleop.nearestCorner(new Pose2d(10, -3, 0.1)); // where the robot thinks it is doesn't matter
+            assertEquals(62.91, red.x, 1e-9);
+            assertEquals(-59.47, red.y, 1e-9);
+            assertEquals(Math.PI / 2, red.heading, 1e-9);
 
-        Pose2d q = Teleop.nearestCorner(new Pose2d(10, -3, Math.PI / 2)); // facing +y: width along x
-        assertEquals(72 - w, q.x, 1e-9);
-        assertEquals(-72 + l, q.y, 1e-9);
+            Globals.isRed = false;
+            Pose2d blue = Teleop.nearestCorner(new Pose2d(0, 0, 0));
+            assertEquals(-62.91, blue.x, 1e-9);
+            assertEquals(59.47, blue.y, 1e-9);
+            assertEquals(-Math.PI / 2, blue.heading, 1e-9);
+        } finally {
+            Globals.isRed = wasRed;
+        }
     }
 }

@@ -39,6 +39,8 @@ public class Shooter {
     private boolean aimRequest = false, shootRequest = false, stopRequest = false;
     public boolean turretTrackInManual = false;
     public boolean turretTrackWhileIdle = false;
+    /** IDLE leaves the blocker open instead of closing it (an auto's init). */
+    public boolean blockerOpenWhileIdle = false;
     /** Turret held at 0 deg in every state (e.g. it's broken or binding); READY then ignores the turret. */
     public boolean turretKilled = false;
 
@@ -51,12 +53,12 @@ public class Shooter {
     private boolean blockerClosed = true;
     private boolean pulseBlockerClosed;
     private long blockerPulseUntilNanos;
-    /** The real blocker is slower than its servo model: the transfer only starts once it has been open this long. */
-    public static long BLOCKER_OPEN_MS = 2000;
     private long blockerOpenedAt = 0; // nanoTime the blocker was last commanded open, 0 = closed
-    public static long TRANSFER_STOP_MS = 500;
+    /** The real blocker is slower than its servo model: the transfer only starts once it has been told to open
+     *  this long ago. One value for every shot: teleop's held button, 2tip, and the state machine's READY -> SHOOT. */
+    public static long TRANSFER_STOP_MS = 900;
     private long shotPressedAt = 0;
-    private boolean manualShot = false, shotBlockerUp = false;
+    private boolean manualShot = false, shotBlockerUp = false, holdTransfer = false, shotArmed = false;
 
     public static double latchBlockPos = 0.26, latchOpenPos = 0.9;
 
@@ -71,8 +73,6 @@ public class Shooter {
     private final ShotSolver shotSolver = new ShotSolver();
     /** SOTM off, or the last SOTM aim is one the hood can make at the wheel's current speed. */
     private boolean sotmReady = true;
-    /** Teleop IDLE pre-spin (in/s): the wheel waits here, and aiming only has to go to the table speed. */
-    public static double TELEOP_IDLE_VELOCITY = 420;
     public static double flywheelExitReadyThresh = 50;
 
     public static boolean autoShootIfInZone = false;
@@ -132,11 +132,12 @@ public class Shooter {
         switch (state) {
             case IDLE: {
                 stopRequest = false;
-                // Teleop: pre-spin and keep the turret on the hive, so a shot only waits for the table speed.
+                // Teleop: pre-spin to the table's slowest shot and keep the turret on the hive, so a shot only waits
+                // for the rest. Auto stays at 0 here: IDLE is its init, where the wheel must not spin.
                 boolean teleop = Globals.RUNMODE == RunMode.TELEOP;
-                flywheel.setTargetVelocity(teleop ? TELEOP_IDLE_VELOCITY : 0);
+                flywheel.setTargetVelocity(teleop ? shooterTable.getMinFlywheel() : 0);
                 setHoodAngle(0.0);
-                setShooterBlocker(true);
+                setShooterBlocker(!blockerOpenWhileIdle);
                 if (teleop || turretTrackWhileIdle) trackHive(); else turret.setTargetAngle(0);
 
                 if (aimRequest) {
@@ -257,13 +258,14 @@ public class Shooter {
             }
         }
 
-        if (manualShot) {
+        if (manualShot || shotArmed) {
             shotSequence();
         } else {
             shotPressedAt = 0;
             shotBlockerUp = false;
         }
         manualShot = false;
+        holdTransfer = false;
 
         updateBlockerPulse();
         // Once per loop, after the states: READY closes then reopens the blocker within one loop, so only
@@ -343,21 +345,31 @@ public class Shooter {
         flywheelBlocker.setTargetPos(blockerClosedNow() ? latchBlockPos : latchOpenPos);
     }
 
-    public void manualShoot() {
+    public void manualShoot() { manualShoot(true); }
+
+    /** Held shot. feed = false keeps the transfer at 0 with the gate open (e.g. while the turret swings round);
+     *  the gate's TRANSFER_STOP_MS counts meanwhile, so feeding starts as soon as it's allowed. */
+    public void manualShoot(boolean feed) {
         manualShot = true;
+        holdTransfer = !feed;
     }
+
+    /** Open the gate ahead of a shot (e.g. on the drive to it) and leave the intake alone: the gate's
+     *  TRANSFER_STOP_MS counts meanwhile, so the shot feeds as soon as it's taken. Stays until set false. */
+    public void armShot(boolean armed) { shotArmed = armed; }
 
     private void shotSequence() {
         long now = System.currentTimeMillis();
         if (shotPressedAt == 0) shotPressedAt = now;
         setShooterBlocker(false);
+        if (!manualShot) return; // only armed: the caller runs the intake (a flower may still be down)
         boolean waited = now - shotPressedAt >= TRANSFER_STOP_MS;
-        if (waited && flywheelBlocker.inPosition()) shotBlockerUp = true;
+        if (waited && !holdTransfer && flywheelBlocker.inPosition()) shotBlockerUp = true;
         robot.intake.feed(Intake.rollerFeedPower, shotBlockerUp ? Intake.transferFeedPower : 0);
     }
 
     private boolean blockerOpenLongEnough() {
-        return blockerOpenedAt != 0 && System.nanoTime() - blockerOpenedAt >= BLOCKER_OPEN_MS * 1_000_000L;
+        return blockerOpenedAt != 0 && System.nanoTime() - blockerOpenedAt >= TRANSFER_STOP_MS * 1_000_000L;
     }
 
     private boolean blockerClosedNow() { return blockerPulseUntilNanos != 0 ? pulseBlockerClosed : blockerClosed; }
