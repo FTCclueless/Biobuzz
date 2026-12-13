@@ -207,7 +207,7 @@ public class Shooter {
                 if (stopRequest) {
                     stopRequest = false;
                     shootRequest = false;
-                    flywheel.setTargetVelocity(Dist.CLOSE.flywheelVel);
+                    flywheel.setTargetVelocity(shooterTable.getMinFlywheel());
                     robot.intake.reqShoot(false);
                     robot.intake.reqOff(true);
 
@@ -236,13 +236,13 @@ public class Shooter {
                 if (empty) {
                     emptySince = -1;
                     state = State.IDLE;
-                    flywheel.setTargetVelocity(Dist.CLOSE.flywheelVel);
+                    flywheel.setTargetVelocity(shooterTable.getMinFlywheel());
                     robot.intake.reqOff(true);
                 } else if (stopRequest) {
                     stopRequest = false;
                     shootRequest = false;
                     state = State.IDLE;
-                    flywheel.setTargetVelocity(Dist.CLOSE.flywheelVel);
+                    flywheel.setTargetVelocity(shooterTable.getMinFlywheel());
                     robot.intake.reqShoot(false);
                     robot.intake.reqOff(true);
                 } else if (autoShootIfInZone && !isRobotInZone()) {
@@ -407,10 +407,10 @@ public class Shooter {
     // bootleg LM1 strat being used in LM2 & LM3 code
 
     public enum Dist {
-        CLOSE(0.5, 450),
+        CLOSE(0, 0), // CLOSE / MID / FAR: from ShotTable2, see PRESET_*_IN
         AUTO_POSITION(0.6, 460),
-        MID(1.35, 520),
-        FAR(1.3, 610),
+        MID(0, 0),
+        FAR(0, 0),
         OFF(0.0, 0.0);
 
         private final double hoodAngle, flywheelVel;
@@ -437,7 +437,20 @@ public class Shooter {
         setHoodAngle(targetHoodAngle = hoodAngleForLaunch(Math.toRadians(launchDeg)));
     }
 
+    /** Teleop presets CLOSE / MID / FAR: these ShotTable2 rows (distance, in). Speed and angle come from the table. */
+    public static double PRESET_CLOSE_IN = 26, PRESET_MID_IN = 45, PRESET_FAR_IN = 60;
+
+    /** The table's fastest row: teleop's hold-RB boost on gamepad 2. */
+    public double maxTableFlywheel() { return shooterTable.getMaxFlywheel(); }
+
     public void setShooter(Dist mode) {
+        double d = mode == Dist.CLOSE ? PRESET_CLOSE_IN : mode == Dist.MID ? PRESET_MID_IN : mode == Dist.FAR ? PRESET_FAR_IN : 0;
+        if (d > 0) {
+            double vel = shooterTable.getFlywheelForDistance(d);
+            flywheel.setTargetVelocity(vel);
+            setHoodAngle(targetHoodAngle = hoodAngleForLaunch(shooterTable.getLaunchAngleForDistanceAndFlywheel(d, vel)));
+            return;
+        }
         flywheel.setTargetVelocity(mode.flywheelVel);
         setHoodAngle(targetHoodAngle = mode.hoodAngle);
     }

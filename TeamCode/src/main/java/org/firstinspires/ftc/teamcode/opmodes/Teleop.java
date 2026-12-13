@@ -50,6 +50,9 @@ public class Teleop extends LinearOpMode {
         ButtonToggle rb1 = new ButtonToggle();
         ButtonToggle lt1 = new ButtonToggle();
         ButtonToggle rt1 = new ButtonToggle();
+        ButtonToggle rt2 = new ButtonToggle();
+        ButtonToggle lt2 = new ButtonToggle();
+        ButtonToggle xHold2 = new ButtonToggle();
         ButtonToggle a1 = new ButtonToggle();
         ButtonToggle x1 = new ButtonToggle();
         ButtonToggle y1 = new ButtonToggle();
@@ -69,7 +72,6 @@ public class Teleop extends LinearOpMode {
         ButtonToggle down2 = new ButtonToggle();
         ButtonToggle left2 = new ButtonToggle();
         ButtonToggle up2 = new ButtonToggle();
-        ButtonToggle right2 = new ButtonToggle();
 
         boolean intakeReversed = false;
         boolean resumeIntake = false;
@@ -116,12 +118,26 @@ public class Teleop extends LinearOpMode {
                 lastPoseReset = "corner";
                 poseResets++;
             }
-            boolean zeroDpad = down2.isClicked(gamepad2.dpad_down);
-            boolean zeroBack = back2.isClicked(gamepad2.back);
-            if (zeroDpad || zeroBack) {
+            if (down2.isClicked(gamepad2.dpad_down)) {
+                robot.drivetrain.setPoseEstimate(nearestCorner(robot.drivetrain.getPoseEstimate()));
+                gamepad2.rumble(200);
+                lastPoseReset = "corner";
+                poseResets++;
+            }
+            boolean zeroLb = lb2.isClicked(gamepad2.left_bumper);
+            boolean zeroX = xHold2.isClicked(x2.isHeld(gamepad2.x, 500)); // hold X half a second, once per hold
+            if (zeroLb || zeroX) {
                 robot.drivetrain.setPoseEstimate(new Pose2d(0, 0, 0));
                 gamepad2.rumble(200);
                 lastPoseReset = "zero";
+                poseResets++;
+            }
+            boolean sideWall = left2.isClicked(gamepad2.dpad_left || gamepad2.dpad_right);
+            boolean endWall = up2.isClicked(gamepad2.dpad_up);
+            if (sideWall || endWall) {
+                robot.drivetrain.setPoseEstimate(Teleop.wallReset(robot.drivetrain.getPoseEstimate(), endWall));
+                gamepad2.rumble(200);
+                lastPoseReset = endWall ? "end wall" : "side wall";
                 poseResets++;
             }
             robot.drivetrain.drive(gamepad1);
@@ -150,17 +166,18 @@ public class Teleop extends LinearOpMode {
             robot.intake.nudgeTransfer = gamepad1.right_stick_button;
 
             boolean flower1 = a1.isClicked(gamepad1.a && !gamepad1.start);
-            boolean flower2 = a2.isClicked(gamepad2.a && !gamepad2.start);
+            boolean flower2 = lt2.isClicked(gamepad2.left_trigger > triggerThresh);
             if (flower1 || flower2) robot.intake.toggleFlower();
 
             boolean pivot1 = rt1.isClicked(gamepad1.right_trigger > triggerThresh);
-            boolean pivot2 = lb2.isClicked(gamepad2.left_bumper);
+            boolean pivot2 = rt2.isClicked(gamepad2.right_trigger > triggerThresh);
             if (pivot1 || pivot2) robot.intake.pivotsUp = !robot.intake.pivotsUp;
 
-            if (left1.isClicked(gamepad1.dpad_left)) {
+            if (left1.isClicked(gamepad1.dpad_left) | back2.isClicked(gamepad2.back)) { // | : both buttons track their edges
                 Globals.isRed = !Globals.isRed;
                 BiobuzzField.setSide(Globals.isRed ? BiobuzzField.Side.RED : BiobuzzField.Side.BLUE);
                 gamepad1.rumble(Globals.isRed ? 600 : 200);
+                gamepad2.rumble(Globals.isRed ? 600 : 200);
             }
 
             boolean latchChanged = false;
@@ -178,7 +195,7 @@ public class Teleop extends LinearOpMode {
             }
             if (latchChanged) FtcDashboard.getInstance().updateConfig();
 
-            if (x2.isClicked(gamepad2.x)) {
+            if (a2.isClicked(gamepad2.a && !gamepad2.start)) {
                 robot.intake.reqOff(true);
                 robot.shooter.setShooterBlocker(true);
                 robot.shooter.reqShoot(false);
@@ -226,7 +243,7 @@ public class Teleop extends LinearOpMode {
                 gamepad2.rumble(500);
             }
 
-            boolean reverseHeld = gamepad1.left_trigger > triggerThresh || gamepad2.right_bumper;
+            boolean reverseHeld = gamepad1.left_trigger > triggerThresh || gamepad2.left_stick_button;
             if (lt1.isClicked(reverseHeld)) {
                 resumeIntake = robot.intake.state == Intake.State.INTAKE && !intakeReversed;
             }
@@ -234,17 +251,15 @@ public class Teleop extends LinearOpMode {
             boolean shootHeld = gamepad1.right_bumper && !gamepad1.left_bumper && !reverseHeld;
             boolean shootReleased = rb1.isReleased(shootHeld);
             if (latchChanged && !shootHeld) robot.shooter.setShooterBlocker(true);
-            Shooter.forceUpdateVelBool = false;
+            Shooter.forceUpdateVelBool = gamepad2.right_bumper; // DECODE's hold-RB boost, at the table's fastest row
+            if (gamepad2.right_bumper) Shooter.forceUpdateVel = robot.shooter.maxTableFlywheel();
 
             boolean preset1 = x1.isClicked(gamepad1.x);
-            boolean preset1b = left2.isClicked(gamepad2.dpad_left);
             boolean preset2 = y1.isClicked(gamepad1.y);
-            boolean preset2b = up2.isClicked(gamepad2.dpad_up);
             boolean preset3 = b1.isClicked(gamepad1.b && !gamepad1.start);
-            boolean preset3b = right2.isClicked(gamepad2.dpad_right);
-            Shooter.Dist picked = preset1 || preset1b ? Shooter.Dist.CLOSE
-                    : preset2 || preset2b ? Shooter.Dist.MID
-                    : preset3 || preset3b ? Shooter.Dist.FAR : null;
+            Shooter.Dist picked = preset1 ? Shooter.Dist.CLOSE
+                    : preset2 ? Shooter.Dist.MID
+                    : preset3 ? Shooter.Dist.FAR : null;
             if (picked != null) {
                 if (robot.shooter.state != Shooter.State.TEST) {
                     robot.shooter.reqShoot(false);
@@ -346,8 +361,8 @@ public class Teleop extends LinearOpMode {
             telemetry.addData("intakePower", robot.intake.intakeMotor.getPower());
             Pose2d p = robot.drivetrain.getPoseEstimate();
             // Count goes up but x/y don't change = the Pinpoint ignored the write; count stays = the press never arrived.
-            telemetry.addData("pose resets", "%d (last: %s, %s)  gp2 dpad down: %b  back: %b", poseResets, lastPoseReset,
-                    robot.drivetrain.getPoseResetStatus(), gamepad2.dpad_down, gamepad2.back);
+            telemetry.addData("pose resets", "%d (last: %s, %s)  gp2 dpad down: %b  LB: %b", poseResets, lastPoseReset,
+                    robot.drivetrain.getPoseResetStatus(), gamepad2.dpad_down, gamepad2.left_bumper);
             telemetry.addData("x", "%.2f", p.x);
             telemetry.addData("y", "%.2f", p.y);
             telemetry.addData("hdg", "%.2f", p.heading);
@@ -369,6 +384,18 @@ public class Teleop extends LinearOpMode {
             case SHOOT: return Color.BLUE;
             default: return Color.RED;
         }
+    }
+
+    /**
+     * Gamepad 2 wall reset, as in DECODE: heading snaps to the nearest 90 deg and the robot is put against the
+     * nearest wall on one axis (yWall: the alliance / rear walls, else the side walls), keeping the other coordinate.
+     */
+    static Pose2d wallReset(Pose2d p, boolean yWall) {
+        double h = Math.round(Utils.headingClip(p.heading) / (Math.PI / 2)) * (Math.PI / 2);
+        boolean endOn = yWall == (Math.abs(Math.sin(h)) > 0.5); // the robot's long axis points at the wall
+        // shortcut: end-on assumes the back (not the front) is on the wall; measure center-to-front if drivers reset nose-first.
+        double d = 72 - (endOn ? Globals.CENTER_TO_BACK : Globals.CENTER_TO_SIDE);
+        return yWall ? new Pose2d(p.x, (p.y >= 0 ? 1 : -1) * d, h) : new Pose2d((p.x >= 0 ? 1 : -1) * d, p.y, h);
     }
 
     static Pose2d nearestCorner(Pose2d p) {

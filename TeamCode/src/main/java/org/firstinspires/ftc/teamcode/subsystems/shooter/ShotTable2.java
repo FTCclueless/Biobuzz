@@ -61,6 +61,13 @@ public class ShotTable2 {
         return table.isEmpty() ? 0 : min;
     }
 
+    /** The fastest wheel target of any row (0 if empty). */
+    public double getMaxFlywheel() {
+        double max = 0;
+        for (ShotPoint p : table.values()) max = Math.max(max, p.flywheelTargetVel);
+        return max;
+    }
+
     /** {slowest, fastest} wheel speed measured around this distance: angles outside it are clamped, not real. */
     public double[] getFlywheelRange(double distance) {
         return new double[]{

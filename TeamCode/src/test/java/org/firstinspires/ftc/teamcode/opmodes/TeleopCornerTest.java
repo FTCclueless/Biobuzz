@@ -26,4 +26,23 @@ public class TeleopCornerTest {
             Globals.isRed = wasRed;
         }
     }
+
+    @Test
+    public void wallResetSnapsHeadingAndUsesTheFaceOnTheWall() {
+        // Facing +y next to the +x wall: a side is on it. y and the snapped heading carry over.
+        Pose2d side = Teleop.wallReset(new Pose2d(50, 10, Math.PI / 2 + 0.2), false);
+        assertEquals(62.91, side.x, 1e-9);
+        assertEquals(10, side.y, 1e-9);
+        assertEquals(Math.PI / 2, side.heading, 1e-9);
+
+        // Facing +y near the red alliance wall: backed onto it, the same spot the corner reset uses.
+        Pose2d end = Teleop.wallReset(new Pose2d(10, -50, Math.PI / 2 - 0.3), true);
+        assertEquals(10, end.x, 1e-9);
+        assertEquals(-59.47, end.y, 1e-9);
+
+        // Facing +x by the -x wall: end-on, back distance.
+        Pose2d endOnX = Teleop.wallReset(new Pose2d(-60, 5, 0.1), false);
+        assertEquals(-59.47, endOnX.x, 1e-9);
+        assertEquals(0, endOnX.heading, 1e-9);
+    }
 }
