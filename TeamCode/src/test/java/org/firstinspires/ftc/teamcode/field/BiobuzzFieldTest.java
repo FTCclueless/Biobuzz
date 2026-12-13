@@ -20,7 +20,7 @@ public class BiobuzzFieldTest {
 
     @Test
     public void cellGeometryMatchesTheMeasuredField() {
-        assertEquals(16.08, BiobuzzField.HIVE_CELL_X, 0.01);
+        assertEquals(17.08, BiobuzzField.HIVE_CELL_X, 0.01);
         assertEquals(59.55, BiobuzzField.HIVE_CELL_Z, 0.01);
     }
 }

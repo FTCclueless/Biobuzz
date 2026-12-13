@@ -18,7 +18,7 @@ public abstract class BiobuzzField
 
     // Competition Manual TU06 §9.6, Figures 9-9 and 9-10.
     public static double HIVE_PIVOT_Y = 12.77; // each hive's center from the field's middle line
-    public static double HIVE_CELL_X = 16.08; // up cell's center from the pivot
+    public static double HIVE_CELL_X = 17.08; // up cell's center from the pivot
     public static double HIVE_CELL_Z = (53.5 + 65.6) / 2; // middle of the up cell's opening above the tiles
 
     public static Pose2d RED_PIVOT = new Pose2d(0, -HIVE_PIVOT_Y); // in
