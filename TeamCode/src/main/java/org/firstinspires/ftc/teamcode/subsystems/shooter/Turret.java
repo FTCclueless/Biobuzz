@@ -5,7 +5,9 @@ import com.qualcomm.robotcore.hardware.AnalogInput;
 import com.qualcomm.robotcore.hardware.Servo;
 
 import org.firstinspires.ftc.teamcode.Robot;
+import org.firstinspires.ftc.teamcode.utils.Globals;
 import org.firstinspires.ftc.teamcode.utils.LogUtil;
+import org.firstinspires.ftc.teamcode.utils.RunMode;
 import org.firstinspires.ftc.teamcode.utils.TelemetryUtil;
 import org.firstinspires.ftc.teamcode.utils.priority.nPriorityServo;
 
@@ -190,7 +192,8 @@ public class Turret {
     }
 
     public void setAimTargetAngle(double robotRelativeAngle) {
-        setTargetAngle(robotRelativeAngle + Math.toRadians(angleOffsetDegrees));
+        double trim = Globals.RUNMODE == RunMode.TELEOP ? Math.toRadians(angleOffsetDegrees) : 0;
+        setTargetAngle(robotRelativeAngle + trim);
     }
 
     static double chooseReachable(double desired, double current) {

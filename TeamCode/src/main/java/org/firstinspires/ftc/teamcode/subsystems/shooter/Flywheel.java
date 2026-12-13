@@ -8,7 +8,9 @@ import org.firstinspires.ftc.robotcore.external.navigation.CurrentUnit;
 import org.firstinspires.ftc.teamcode.Robot;
 import org.firstinspires.ftc.teamcode.control.LQRController;
 import org.firstinspires.ftc.teamcode.control.MechanismModel;
+import org.firstinspires.ftc.teamcode.utils.Globals;
 import org.firstinspires.ftc.teamcode.utils.LogUtil;
+import org.firstinspires.ftc.teamcode.utils.RunMode;
 import org.firstinspires.ftc.teamcode.utils.TelemetryUtil;
 import org.firstinspires.ftc.teamcode.utils.priority.PriorityMotor;
 
@@ -316,7 +318,10 @@ public class Flywheel {
         this.targetVelocity = withOffset();
     }
 
-    private double withOffset() { return baseTarget > 1.0 ? Math.max(0, baseTarget + velOffset) : baseTarget; }
+    private double withOffset() {
+        boolean trim = Globals.RUNMODE == RunMode.TELEOP && baseTarget > 1.0;
+        return trim ? Math.max(0, baseTarget + velOffset) : baseTarget;
+    }
 
     public double getFilteredVelocity() { return filteredVelocity; }
 

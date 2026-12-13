@@ -314,7 +314,8 @@ public class Teleop extends LinearOpMode {
             telemetry.addData("table velocity / hood", "%.0f in/s / %.2f",
                     robot.shooter.minFlywheelVelocity, robot.shooter.targetHoodAngle);
             telemetry.addData("flywheelOn (manual)", flywheelOn);
-            telemetry.addData("flywheel adjust (gp2 dpad up/down)", "%+.0f", Flywheel.velOffset);
+            telemetry.addData("flywheel adjust (gp2 RB/RT)", "%+.0f", Flywheel.velOffset);
+            telemetry.addData("turret adjust deg (gp2 LB/LT)", "%+.0f", Turret.angleOffsetDegrees);
             telemetry.addData("flywheelAtVel", robot.shooter.atVel());
             telemetry.addData("turret", robot.shooter.turretKilled ? "KILLED (held at 0)" : "tracking");
             telemetry.addData("turret (deg)", "%.1f / %.1f%s", Math.toDegrees(robot.shooter.turret.getAngle()),
