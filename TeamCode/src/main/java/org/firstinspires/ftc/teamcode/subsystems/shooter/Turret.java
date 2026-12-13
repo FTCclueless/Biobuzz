@@ -15,6 +15,9 @@ public class Turret {
     public static final nPriorityServo.ServoType SERVO_TYPE =
             nPriorityServo.ServoType.AXON_MINI_EXTENDED;
 
+    public static double angleOffsetDegrees = 0;
+
+
     public static final boolean[] SERVO_REVERSED = {true, false, false};
 
     public static String ENCODER_NAME = "turret_encoder";
@@ -182,7 +185,7 @@ public class Turret {
 
     // Robot-relative radians, positive clockwise viewed from above.
     public void setTargetAngle(double robotRelativeAngle) {
-        requestedTarget = robotRelativeAngle;
+        requestedTarget = robotRelativeAngle + Math.toRadians(angleOffsetDegrees);
         target = chooseReachable(robotRelativeAngle, getAngle());
     }
 

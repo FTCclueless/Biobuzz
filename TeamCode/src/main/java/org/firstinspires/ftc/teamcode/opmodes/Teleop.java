@@ -14,6 +14,7 @@ import org.firstinspires.ftc.teamcode.subsystems.drive.RgbIndicatorLight.Color;
 import org.firstinspires.ftc.teamcode.subsystems.intake.Intake;
 import org.firstinspires.ftc.teamcode.subsystems.shooter.Flywheel;
 import org.firstinspires.ftc.teamcode.subsystems.shooter.Shooter;
+import org.firstinspires.ftc.teamcode.subsystems.shooter.Turret;
 import org.firstinspires.ftc.teamcode.utils.ButtonToggle;
 import org.firstinspires.ftc.teamcode.utils.Globals;
 import org.firstinspires.ftc.teamcode.utils.Pose2d;
@@ -66,10 +67,12 @@ public class Teleop extends LinearOpMode {
         ButtonToggle x2 = new ButtonToggle();
         ButtonToggle y2 = new ButtonToggle();
         ButtonToggle lb2 = new ButtonToggle();
+        ButtonToggle rb2 = new ButtonToggle();
         ButtonToggle back2 = new ButtonToggle();
         ButtonToggle down2 = new ButtonToggle();
         ButtonToggle left2 = new ButtonToggle();
         ButtonToggle up2 = new ButtonToggle();
+        ButtonToggle right2 = new ButtonToggle();
 
         boolean intakeReversed = false;
         boolean resumeIntake = false;
@@ -115,10 +118,11 @@ public class Teleop extends LinearOpMode {
                 lastPoseReset = "corner";
                 poseResets++;
             }
-            if (down2.isClicked(gamepad2.dpad_down)) Flywheel.velOffset -= 5;
-            if (up2.isClicked(gamepad2.dpad_up)) Flywheel.velOffset += 5;
-            if (lb2.isClicked(gamepad2.left_bumper)) {
-                robot.drivetrain.setPoseEstimate(nearestCorner(robot.drivetrain.getPoseEstimate()));
+            if (rb2.isClicked(gamepad2.right_bumper)) Flywheel.velOffset += 5;
+            if (rt2.isClicked(gamepad2.right_trigger > triggerThresh)) Flywheel.velOffset -= 5;
+            if (lb2.isClicked(gamepad2.left_bumper)) Turret.angleOffsetDegrees += 1;
+            if (lt2.isClicked(gamepad2.left_trigger > triggerThresh)) Turret.angleOffsetDegrees -= 1;
+            if(down2.isClicked(gamepad2.dpad_down)){    robot.drivetrain.setPoseEstimate(nearestCorner(robot.drivetrain.getPoseEstimate()));
                 gamepad2.rumble(200);
                 lastPoseReset = "corner";
                 poseResets++;
@@ -130,7 +134,7 @@ public class Teleop extends LinearOpMode {
                 lastPoseReset = "zero";
                 poseResets++;
             }
-            boolean sideWall = left2.isClicked(gamepad2.dpad_left || gamepad2.dpad_right);
+            boolean sideWall = left2.isClicked(gamepad2.dpad_left);
             if (sideWall) {
                 robot.drivetrain.setPoseEstimate(Teleop.wallReset(robot.drivetrain.getPoseEstimate(), false));
                 gamepad2.rumble(200);
@@ -163,11 +167,11 @@ public class Teleop extends LinearOpMode {
             robot.intake.nudgeTransfer = gamepad1.right_stick_button;
 
             boolean flower1 = a1.isClicked(gamepad1.a && !gamepad1.start);
-            boolean flower2 = lt2.isClicked(gamepad2.left_trigger > triggerThresh);
+            boolean flower2 = right2.isClicked(gamepad2.dpad_right);
             if (flower1 || flower2) robot.intake.toggleFlower();
 
             boolean pivot1 = rt1.isClicked(gamepad1.right_trigger > triggerThresh);
-            boolean pivot2 = rt2.isClicked(gamepad2.right_trigger > triggerThresh);
+            boolean pivot2 = up2.isClicked(gamepad2.dpad_up);
             if (pivot1 || pivot2) robot.intake.pivotsUp = !robot.intake.pivotsUp;
 
             if (left1.isClicked(gamepad1.dpad_left) | back2.isClicked(gamepad2.back)) { // | : both buttons track their edges
@@ -247,8 +251,6 @@ public class Teleop extends LinearOpMode {
             boolean shootHeld = gamepad1.right_bumper && !gamepad1.left_bumper && !reverseHeld;
             boolean shootReleased = rb1.isReleased(shootHeld);
             if (latchChanged && !shootHeld) robot.shooter.setShooterBlocker(true);
-            Shooter.forceUpdateVelBool = gamepad2.right_bumper; // DECODE's hold-RB boost, at the table's fastest row
-            if (gamepad2.right_bumper) Shooter.forceUpdateVel = robot.shooter.maxTableFlywheel();
 
 
             if (robot.shooter.state == Shooter.State.TEST) {
