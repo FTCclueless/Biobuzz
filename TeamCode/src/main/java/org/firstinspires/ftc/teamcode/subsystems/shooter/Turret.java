@@ -185,8 +185,12 @@ public class Turret {
 
     // Robot-relative radians, positive clockwise viewed from above.
     public void setTargetAngle(double robotRelativeAngle) {
-        requestedTarget = robotRelativeAngle + Math.toRadians(angleOffsetDegrees);
-        target = chooseReachable(robotRelativeAngle, getAngle());
+        requestedTarget = robotRelativeAngle;
+        target = chooseReachable(requestedTarget, getAngle());
+    }
+
+    public void setAimTargetAngle(double robotRelativeAngle) {
+        setTargetAngle(robotRelativeAngle + Math.toRadians(angleOffsetDegrees));
     }
 
     static double chooseReachable(double desired, double current) {

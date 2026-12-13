@@ -397,7 +397,7 @@ public class Shooter {
     private void trackHive() {
         updateBallTarget();
         double bearing = Math.atan2(ballTarget.getY() - ROBOT_POSITION.y, ballTarget.getX() - ROBOT_POSITION.x);
-        turret.setTargetAngle(Turret.fromFieldBearing(bearing, ROBOT_POSITION.heading));
+        turret.setAimTargetAngle(Turret.fromFieldBearing(bearing, ROBOT_POSITION.heading));
     }
 
     public boolean atVel() { return flywheel.atVel(); }
@@ -545,13 +545,13 @@ public class Shooter {
             TelemetryUtil.packet.put("Aim : SOTM wheel at release", shot.wheelAtRelease);
             TelemetryUtil.packet.put("Aim : target hood launch angle (deg)", Math.toDegrees(targetHoodAngle));
             targetHoodAngle = hoodAngleForLaunch(targetHoodAngle);
-            turret.setTargetAngle(shot.turretAngle);
+            turret.setAimTargetAngle(shot.turretAngle);
             return;
         }
 
         TelemetryUtil.packet.put("Aim : target hood launch angle (deg)", Math.toDegrees(targetHoodAngle));
         targetHoodAngle = hoodAngleForLaunch(targetHoodAngle);
         double virtualTurretAngle = Math.atan2(virtualY - ROBOT_POSITION.y, virtualX - ROBOT_POSITION.x);
-        turret.setTargetAngle(Turret.fromFieldBearing(virtualTurretAngle, ROBOT_POSITION.heading));
+        turret.setAimTargetAngle(Turret.fromFieldBearing(virtualTurretAngle, ROBOT_POSITION.heading));
     }
 }
