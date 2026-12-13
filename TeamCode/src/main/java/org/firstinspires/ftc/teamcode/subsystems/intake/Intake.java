@@ -181,6 +181,8 @@ public class Intake {
         for (PriorityDevice d : new PriorityDevice[]{flowerMechanismServo, frontPivot, backPivot}) {
             d.setCritical(true).setMaxStaleness(0.55);
         }
+        // Same for the transfer's stop: a lost 0 kept it feeding into the gate, so a shot fired as the gate opened.
+        transferMotor.setCritical(true).setMaxStaleness(0.25);
 
         sensors[Side.LEFT.ordinal()] = new EntranceSensor(robot, LEFT_SENSOR);
         sensors[Side.RIGHT.ordinal()] = new EntranceSensor(robot, RIGHT_SENSOR);
@@ -246,8 +248,8 @@ public class Intake {
                         flowerSettled = true;
                         flowerMechanismServo.setTargetPos(flowerMechDownPosition - flowerLift);
                     }
-                    // The front intake is on the flower's side: it stays down under a lowered flower, up only once it's raised.
-                    frontPivot.setTargetPos(flowerWanted ? intakePivotDownPosition + flowerFrontPivotRaise : intakePivotUpPosition);
+                    // The front intake is on the flower's side: a little above down under a lowered flower, back down once it's raised.
+                    frontPivot.setTargetPos(intakePivotDownPosition + (flowerWanted ? flowerFrontPivotRaise : 0));
                     if (!flowerWanted && frontPivot.inPosition()) {
                         state = afterFlower;
                         afterFlower = State.IDLE;
@@ -428,7 +430,7 @@ public class Intake {
         return state == State.FLOWER && (flowerCommandedDown != flowerWanted
                 || System.currentTimeMillis() - flowerSwungAt < FLOWER_SWING_MS
                 || !flowerMechanismServo.inPosition() || !frontPivot.inPosition()
-                || (!flowerWanted && Math.abs(frontPivot.getTargetPos() - intakePivotUpPosition) > 1e-4));
+                || (!flowerWanted && Math.abs(frontPivot.getTargetPos() - intakePivotDownPosition) > 1e-4));
     }
 
     /*public int getBallCount() { return counter.count(); }
