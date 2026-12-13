@@ -57,7 +57,7 @@ public class Intake {
     public static double REJECT_POWER = 1.0;
 
     public static double intakePivotUpPosition = 0.35;
-    public static double intakePivotDownPosition = 0.20;
+    public static double intakePivotDownPosition = 0.212;
     public static double flowerFrontPivotRaise = 0.03; // front pivot sits this much above down while the flower is out
 
     public static double backPivotUpPos = 0.539;
@@ -82,7 +82,7 @@ public class Intake {
     public static double transferFeedPower = 0.6;
     /** When the gate starts opening for a shot, the transfer runs backward this long at this power
      *  (inside the shooter's TRANSFER_STOP_MS wait), so the ball is off the gate as it lifts. */
-    public static long TRANSFER_BACKOFF_MS = 200;
+    public static long TRANSFER_BACKOFF_MS = 150;
     public static double TRANSFER_BACKOFF_POWER = -0.5;
     private long backoffUntil = 0;
 
