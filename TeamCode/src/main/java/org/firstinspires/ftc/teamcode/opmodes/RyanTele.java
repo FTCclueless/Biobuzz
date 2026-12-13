@@ -121,9 +121,14 @@ public class RyanTele extends LinearOpMode {
             }
             if (down2.isClicked(gamepad2.dpad_down)) Flywheel.velOffset -= 5;
             if (up2.isClicked(gamepad2.dpad_up)) Flywheel.velOffset += 5;
-            boolean zeroLb = lb2.isClicked(gamepad2.left_bumper);
+            if (lb2.isClicked(gamepad2.left_bumper)) {
+                robot.drivetrain.setPoseEstimate(nearestCorner(robot.drivetrain.getPoseEstimate()));
+                gamepad2.rumble(200);
+                lastPoseReset = "corner";
+                poseResets++;
+            }
             boolean zeroX = xHold2.isClicked(x2.isHeld(gamepad2.x, 500)); // hold X half a second, once per hold
-            if (zeroLb || zeroX) {
+            if (zeroX) {
                 robot.drivetrain.setPoseEstimate(new Pose2d(0, 0, 0));
                 gamepad2.rumble(200);
                 lastPoseReset = "zero";
