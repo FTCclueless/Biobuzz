@@ -56,7 +56,7 @@ public class Intake {
     public static double REJECT_POWER = 1.0;
 
     public static double intakePivotUpPosition = 0.35;
-    public static double intakePivotDownPosition = 0.19;
+    public static double intakePivotDownPosition = 0.20;
 
     public static double backPivotUpPos = 0.5;
     public static double backPivotDownPos = 0.28;
@@ -139,6 +139,8 @@ public class Intake {
     private boolean flowerWanted;
     private boolean flowerCommandedDown;
     private long flowerUpAt = 0;
+    private double flowerLift = 0;
+    private boolean flowerSettled = false;
     private State afterFlower = State.IDLE;
     private boolean frontDown;
 
@@ -213,8 +215,9 @@ public class Intake {
                 intakeMotor.setTargetPower(flowerWanted ? rollerIntakePower : 0);
                 transferMotor.setTargetPower(flowerWanted && transferOnIntake ? transferIntakePower : 0);
                 backPivot.setTargetPos(backPivotUpPos);
-                if (flowerCommandedDown != flowerWanted || !flowerMechanismServo.inPosition()) {
+                if (flowerCommandedDown != flowerWanted || (!flowerSettled && !flowerMechanismServo.inPosition())) {
                     flowerUpAt = 0;
+                    flowerSettled = false;
                     frontPivot.setTargetPos(intakePivotDownPosition);
                     if (frontPivot.inPosition()) {
                         flowerMechanismServo.setTargetPos(flowerWanted ? flowerMechDownPosition : flowerMechUpPosition);
@@ -223,6 +226,10 @@ public class Intake {
                 } else if (!flowerWanted && flowerUpAt == 0) {
                     flowerUpAt = now;
                 } else if (flowerWanted || now - flowerUpAt >= FLOWER_UP_WAIT_MS) {
+                    if (flowerWanted) {
+                        flowerSettled = true;
+                        flowerMechanismServo.setTargetPos(flowerMechDownPosition - flowerLift);
+                    }
                     frontPivot.setTargetPos(intakePivotUpPosition);
                     if (!flowerWanted && frontPivot.inPosition()) {
                         state = afterFlower;
@@ -369,7 +376,12 @@ public class Intake {
         return flowerCommandedDown || (state == State.FLOWER && !flowerMechanismServo.inPosition());
     }
 
+    public void setFlowerLift(double lift) {
+        flowerLift = lift;
+    }
+
     public void enterFlower() {
+        flowerLift = 0;
         flowerWanted = true;
         afterFlower = State.IDLE;
         state = State.FLOWER;
@@ -377,6 +389,7 @@ public class Intake {
 
     public void leaveFlower() {
         if (state != State.FLOWER && !flowerOut()) return;
+        flowerLift = 0;
         flowerWanted = false;
         afterFlower = State.IDLE;
         state = State.FLOWER;

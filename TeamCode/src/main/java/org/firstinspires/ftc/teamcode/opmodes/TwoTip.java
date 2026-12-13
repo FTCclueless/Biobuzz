@@ -9,6 +9,7 @@ import com.pedropathing.paths.Path;
 import com.pedropathing.paths.interpolator.Interpolator;
 import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
 
+import org.firstinspires.ftc.teamcode.pedroPathing.Constants;
 import org.firstinspires.ftc.teamcode.subsystems.shooter.Shooter;
 
 @Config
@@ -16,6 +17,12 @@ import org.firstinspires.ftc.teamcode.subsystems.shooter.Shooter;
 public class TwoTip extends PedroAutoBase {
     public static double FULL_INTAKE_AT = 0.8;
     public static long SHOT_MS = 1500;
+    public static double GARDEN_EXTRA_IN = 1;
+    public static long GARDEN_WAIT_MS = 1500;
+    public static double FLOWER_LIFT = 0.1;
+    public static long FLOWER_LIFT_WAIT_MS = 750;
+    public static long FLOWER_LOWER_MS = 300;
+    public static long NUDGE_TIMEOUT_MS = 1000;
 
     @Override
     protected boolean red() {
@@ -38,7 +45,8 @@ public class TwoTip extends PedroAutoBase {
         Pose garden = p(7.625, 11.625, 270);
         Pose shot1 = p(35.21441303741066, 23.040101693490698, 270);
         Pose topFlower = p(46.75, 118.75, 90);
-        Pose topFlowerIn = p(46.75, 124.875, 90);
+        Pose topFlowerIn = p(46.75, 126.875, 90);
+        Pose gardenIn = p(7.625, 11.625 - GARDEN_EXTRA_IN, 270);
         Pose leftStage = p(23.338064236111112, 47.092033920940175, 180);
         Pose leftFlower = p(13.660062793911909, 47.06583707342645, 180);
         Pose park = p(10.75, 94.75, 90);
@@ -47,8 +55,10 @@ public class TwoTip extends PedroAutoBase {
         shoot();
 
         go(curve(start, p(4.75, 28.75, 0), garden).constant(facing(270)));
+        nudge(garden, gardenIn);
+        pause(GARDEN_WAIT_MS);
 
-        go(line(garden, shot1).constant(facing(270)));
+        go(line(gardenIn, shot1).constant(facing(270)));
         shoot();
 
         go(curve(shot1, p(22.819918536324785, 31.139483173076936, 0), p(22.587434823820463, 110.71823682726537, 0), topFlower)
@@ -59,7 +69,11 @@ public class TwoTip extends PedroAutoBase {
         shoot();
 
         flower(true);
-        pushInto(topFlower, topFlowerIn, FLOWER_PICK_MS);
+        pushInto(topFlower, topFlowerIn, 0);
+        robot.intake.setFlowerLift(FLOWER_LIFT);
+        pause(FLOWER_LIFT_WAIT_MS);
+        robot.intake.setFlowerLift(0);
+        pause(FLOWER_LOWER_MS);
         follow(line(topFlowerIn, topFlower).constant(facing(90)));
         flower(false);
         shoot();
@@ -77,6 +91,13 @@ public class TwoTip extends PedroAutoBase {
                 .heading(Interpolator.piecewise()
                         .until(0.3, Interpolator.constant(facing(180)))
                         .until(1, Interpolator.linear(facing(180), facing(90)))));
+    }
+
+    private void nudge(Pose from, Pose to) {
+        robot.drivetrain.follow(line(from, to).constant(to.heading())
+                .with(Constants.foresightConfig.maxPathSpeed.at(PUSH_SPEED)));
+        robot.waitWhileWithTimeout(robot.drivetrain::isBusy, NUDGE_TIMEOUT_MS);
+        if (robot.drivetrain.isBusy()) robot.drivetrain.stop();
     }
 
     private void shoot() {
