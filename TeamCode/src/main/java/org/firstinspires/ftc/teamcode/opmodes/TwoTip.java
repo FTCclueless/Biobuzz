@@ -43,6 +43,7 @@ public class TwoTip extends PedroAutoBase {
         Pose leftFlower = p(13.660062793911909, 47.06583707342645, 180);
         Pose park = p(10.75, 94.75, 90);
 
+        robot.intake.manualPivots = true;
         shoot();
 
         go(curve(start, p(4.75, 28.75, 0), garden).constant(facing(270)));

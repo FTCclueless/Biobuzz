@@ -185,7 +185,7 @@ public class Intake {
             //counter.update(s.ordinal(), es.present, lastDirection, now);
         }
         checkRejects(now, state == State.INTAKE);
-        if (state != State.INTAKE || reversed) fullDetector.reset(); // the next forward intake starts a new check
+        if (state != State.INTAKE || reversed || slowIntake) fullDetector.reset(); // the next forward intake starts a new check
 
         int direction = 0;
         switch (state) {
@@ -259,7 +259,7 @@ public class Intake {
             alertAmps = alert;
         }
         // Full: both sides up and the roller off, or it keeps stalling on the 4th ball. Reverse still works.
-        if (!reversed && fullDetector.update(intakeMotor.motor[0]::isOverCurrent, now) && stopWhenFull) {
+        if (!reversed && !slowIntake && fullDetector.update(intakeMotor.motor[0]::isOverCurrent, now) && stopWhenFull) {
             intakeMotor.setTargetPower(0);
             transferMotor.setTargetPower(0);
             pivotDown(false);
