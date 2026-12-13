@@ -315,7 +315,10 @@ public class RyanTele extends LinearOpMode {
             }
 
             robot.update();
-            robot.drivetrain.light1.setColor(shooterLightColor(robot.shooter.state));
+            // While intaking, show the mode (LB switches it); otherwise the shooter state.
+            robot.drivetrain.light1.setColor(robot.intake.state == Intake.State.INTAKE && !intakeReversed
+                    ? (robot.intake.transferOnIntake ? Color.VIOLET : Color.WHITE) // intake + transfer : intake only
+                    : shooterLightColor(robot.shooter.state));
 
             telemetry.addData("shooter state", robot.shooter.state);
             robot.shooter.updateBallTarget(); // IDLE doesn't refresh it, and the half can change while driving

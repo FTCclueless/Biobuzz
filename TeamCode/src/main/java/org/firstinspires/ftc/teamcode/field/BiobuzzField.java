@@ -17,8 +17,8 @@ public abstract class BiobuzzField
     private static Side side = Side.RED;
 
     // Competition Manual TU06 §9.6, Figures 9-9 and 9-10.
-    public static double HIVE_PIVOT_Y = 25.5 / 2; // hives are 25.5 in center to center
-    public static double HIVE_CELL_X = (18.84 + 12.04) / 2 * Math.cos(Math.toRadians(30)); // up cell, hive tipped 30 deg
+    public static double HIVE_PIVOT_Y = 12.77; // each hive's center from the field's middle line
+    public static double HIVE_CELL_X = 16.08; // up cell's center from the pivot
     public static double HIVE_CELL_Z = (53.5 + 65.6) / 2; // middle of the up cell's opening above the tiles
 
     public static Pose2d RED_PIVOT = new Pose2d(0, -HIVE_PIVOT_Y); // in

@@ -58,7 +58,7 @@ public class Intake {
     public static double intakePivotUpPosition = 0.35;
     public static double intakePivotDownPosition = 0.20;
 
-    public static double backPivotUpPos = 0.5;
+    public static double backPivotUpPos = 0.688;
     public static double backPivotDownPos = 0.28;
     /** Full (4 balls): the next ball stalls the roller and its current jumps. This is the hub's current alert
      *  level at full roller power (scaled down for slower powers); over it for FULL_MS means full. The hub reports
@@ -82,7 +82,7 @@ public class Intake {
     public static double transferNudgePower = 0.4;
     // Provisional normalized positions. Tune on the assembled mechanism.
     public static double flowerMechUpPosition = 0.55;
-    public static double flowerMechDownPosition = 0.885;
+    public static double flowerMechDownPosition = 0.92;
     public static long FLOWER_UP_WAIT_MS = 300;
 
     public static double PRESENT_CM = 4.0;
@@ -219,7 +219,7 @@ public class Intake {
                     flowerUpAt = 0;
                     flowerSettled = false;
                     frontPivot.setTargetPos(intakePivotDownPosition);
-                    if (frontPivot.inPosition()) {
+                    if (frontPivot.inPosition() && backPivot.inPosition()) { // back must be up before the flower swings
                         flowerMechanismServo.setTargetPos(flowerWanted ? flowerMechDownPosition : flowerMechUpPosition);
                         flowerCommandedDown = flowerWanted;
                     }
@@ -230,7 +230,8 @@ public class Intake {
                         flowerSettled = true;
                         flowerMechanismServo.setTargetPos(flowerMechDownPosition - flowerLift);
                     }
-                    frontPivot.setTargetPos(intakePivotUpPosition);
+                    // The front intake is on the flower's side: it stays down under a lowered flower, up only once it's raised.
+                    frontPivot.setTargetPos(flowerWanted ? intakePivotDownPosition : intakePivotUpPosition);
                     if (!flowerWanted && frontPivot.inPosition()) {
                         state = afterFlower;
                         afterFlower = State.IDLE;

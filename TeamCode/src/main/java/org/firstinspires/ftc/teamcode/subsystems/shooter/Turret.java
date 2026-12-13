@@ -20,7 +20,7 @@ public class Turret {
     public static String ENCODER_NAME = "turret_encoder";
 
     // Servo position that points the turret straight ahead.
-    public static double ZERO_POSITION = 0.721;
+    public static double ZERO_POSITION = 0.705;
     /** Servo travel is 0..MAX_POSITION; the aiming window is computed from the same range. */
     public static double MAX_POSITION = 1;
 

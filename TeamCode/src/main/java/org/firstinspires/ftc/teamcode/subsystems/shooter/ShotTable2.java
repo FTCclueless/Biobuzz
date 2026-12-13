@@ -12,15 +12,15 @@ public class ShotTable2 {
     public ShotTable2() {
         // TODO Find new values. These are placeholders.
 
-        table.put( 60.0, new ShotPoint(460)
-                .addValue(460, Math.toRadians(2))
+        table.put( 60.0, new ShotPoint(455)
+                .addValue(455, Math.toRadians(2))
         );
 
-        table.put( 56.0, new ShotPoint(440)
+        table.put( 56.0, new ShotPoint(435)
                 .addValue(440, Math.toRadians(2))
         );
-        table.put( 45.0, new ShotPoint(420)
-                .addValue(420, Math.toRadians(10))
+        table.put( 45.0, new ShotPoint(415)
+                .addValue(415, Math.toRadians(10))
         );
 
         table.put( 35.0, new ShotPoint(400)
