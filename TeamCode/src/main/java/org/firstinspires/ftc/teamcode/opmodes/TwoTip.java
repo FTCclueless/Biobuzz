@@ -16,9 +16,10 @@ import org.firstinspires.ftc.teamcode.subsystems.shooter.Shooter;
 @Autonomous(name = "2tip", group = "Auto")
 public class TwoTip extends PedroAutoBase {
     public static double FULL_INTAKE_AT = 0.8;
-    public static long SHOT_MS = 1500;
+    public static long FIRST_SHOT_MS = 2500;
+    public static long SHOT_MS = 2000;
     public static double GARDEN_EXTRA_IN = 1;
-    public static long GARDEN_WAIT_MS = 1500;
+    public static long GARDEN_WAIT_MS = 1000;
     public static double FLOWER_LIFT = 0.1;
     public static long FLOWER_LIFT_WAIT_MS = 750;
     public static long FLOWER_LOWER_MS = 300;
@@ -52,21 +53,21 @@ public class TwoTip extends PedroAutoBase {
         Pose park = p(10.75, 94.75, 90);
 
         robot.intake.manualPivots = true;
-        shoot();
+        shoot(FIRST_SHOT_MS);
 
         go(curve(start, p(4.75, 28.75, 0), garden).constant(facing(270)));
         nudge(garden, gardenIn);
         pause(GARDEN_WAIT_MS);
 
         go(line(gardenIn, shot1).constant(facing(270)));
-        shoot();
+        shoot(SHOT_MS);
 
         go(curve(shot1, p(22.819918536324785, 31.139483173076936, 0), p(22.587434823820463, 110.71823682726537, 0), topFlower)
                 .heading(Interpolator.piecewise()
                         .until(0.05, Interpolator.constant(facing(270)))
                         .until(0.2, Interpolator.linear(facing(270), facing(70)))
                         .until(1, Interpolator.linear(facing(70), facing(90)))));
-        shoot();
+        shoot(SHOT_MS);
 
         flower(true);
         pushInto(topFlower, topFlowerIn, 0);
@@ -76,7 +77,7 @@ public class TwoTip extends PedroAutoBase {
         pause(FLOWER_LOWER_MS);
         follow(line(topFlowerIn, topFlower).constant(facing(90)));
         flower(false);
-        shoot();
+        shoot(SHOT_MS);
 
         go(curve(topFlower, p(19.963174412393165, 102.9550547542735, 0), p(40.30136332752901, 44.496038598812184, 0), leftStage)
                 .heading(Interpolator.piecewise()
@@ -100,10 +101,10 @@ public class TwoTip extends PedroAutoBase {
         if (robot.drivetrain.isBusy()) robot.drivetrain.stop();
     }
 
-    private void shoot() {
+    private void shoot(long ms) {
         if (PATHS_ONLY || !opModeIsActive()) return;
         robot.waitWhileWithTimeout(() -> robot.shooter.state != Shooter.State.READY, READY_TIMEOUT_MS);
-        long end = System.currentTimeMillis() + SHOT_MS;
+        long end = System.currentTimeMillis() + ms;
         while (opModeIsActive() && System.currentTimeMillis() < end) {
             robot.shooter.manualShoot();
             robot.update();
