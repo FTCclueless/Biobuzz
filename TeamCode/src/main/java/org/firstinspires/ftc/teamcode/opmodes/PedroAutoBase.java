@@ -61,6 +61,10 @@ public abstract class PedroAutoBase extends LinearOpMode {
         return false;
     }
 
+    protected boolean preAimTurret() {
+        return false;
+    }
+
     protected Pose p(double pedroX, double pedroY, double pedroHeadingDeg) {
         Pose field = PedroCoords.toField(pedroX, pedroY, pedroHeadingDeg);
         return red ? field : PedroCoords.mirror(field);
@@ -97,6 +101,7 @@ public abstract class PedroAutoBase extends LinearOpMode {
         Pose2d startPose = new Pose2d(s.x(), s.y(), s.heading());
         robot.drivetrain.setPoseEstimate(startPose);
         Globals.AUTO_ENDING_POSE = startPose.clone();
+        robot.shooter.turretTrackWhileIdle = preAimTurret() && !PATHS_ONLY && TURRET_IN_AUTO;
 
         while (opModeInInit()) {
             robot.update();
@@ -120,6 +125,7 @@ public abstract class PedroAutoBase extends LinearOpMode {
 
         route();
 
+        robot.shooter.turretTrackWhileIdle = false;
         robot.shooter.reqStop(true);
         robot.intake.stop();
         if (robot.balls != null) robot.balls.stop();

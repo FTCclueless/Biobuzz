@@ -6,7 +6,6 @@ import static com.pedropathing.api.Paths.line;
 import com.acmerobotics.dashboard.config.Config;
 import com.pedropathing.math.Pose;
 import com.pedropathing.paths.Path;
-import com.pedropathing.paths.interpolator.Interpolator;
 import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
 
 import org.firstinspires.ftc.teamcode.pedroPathing.Constants;
@@ -18,6 +17,7 @@ public class TwoTip extends PedroAutoBase {
     public static double FULL_INTAKE_AT = 0.8;
     public static long FIRST_SHOT_MS = 2500;
     public static long SHOT_MS = 2000;
+    public static long SHOT_READY_TIMEOUT_MS = 2500;
     public static double GARDEN_EXTRA_IN = 1;
     public static long GARDEN_WAIT_MS = 1000;
     public static double FLOWER_LIFT = 0.1;
@@ -33,6 +33,11 @@ public class TwoTip extends PedroAutoBase {
     @Override
     protected String title() {
         return "2tip";
+    }
+
+    @Override
+    protected boolean preAimTurret() {
+        return true;
     }
 
     @Override
@@ -62,11 +67,15 @@ public class TwoTip extends PedroAutoBase {
         go(line(gardenIn, shot1).constant(facing(270)));
         shoot(SHOT_MS);
 
-        go(curve(shot1, p(22.819918536324785, 31.139483173076936, 0), p(22.587434823820463, 110.71823682726537, 0), topFlower)
-                .heading(Interpolator.piecewise()
-                        .until(0.05, Interpolator.constant(facing(270)))
-                        .until(0.2, Interpolator.linear(facing(270), facing(70)))
-                        .until(1, Interpolator.linear(facing(70), facing(90)))));
+        go(line(shot1, leftStage).linear(shot1.heading(), leftStage.heading()));
+        flower(true);
+        pushInto(leftStage, leftFlower, FLOWER_PICK_MS);
+        flower(false);
+        follow(line(leftFlower, leftStage).constant(facing(180)));
+
+        go(curve(leftStage, p(40.30136332752901, 44.496038598812184, 0),
+                p(19.963174412393165, 102.9550547542735, 0), topFlower)
+                .linear(leftStage.heading(), topFlower.heading()));
         shoot(SHOT_MS);
 
         flower(true);
@@ -79,19 +88,7 @@ public class TwoTip extends PedroAutoBase {
         flower(false);
         shoot(SHOT_MS);
 
-        go(curve(topFlower, p(19.963174412393165, 102.9550547542735, 0), p(40.30136332752901, 44.496038598812184, 0), leftStage)
-                .heading(Interpolator.piecewise()
-                        .until(0.85, Interpolator.tangent)
-                        .until(1, Interpolator.linear(facing(240.18), facing(180)))));
-
-        flower(true);
-        pushInto(leftStage, leftFlower, FLOWER_PICK_MS);
-        flower(false);
-
-        go(curve(leftFlower, p(39.83890534443451, 49.303764413738485, 0), park)
-                .heading(Interpolator.piecewise()
-                        .until(0.3, Interpolator.constant(facing(180)))
-                        .until(1, Interpolator.linear(facing(180), facing(90)))));
+        go(line(topFlower, park).constant(facing(90)));
     }
 
     private void nudge(Pose from, Pose to) {
@@ -103,13 +100,23 @@ public class TwoTip extends PedroAutoBase {
 
     private void shoot(long ms) {
         if (PATHS_ONLY || !opModeIsActive()) return;
-        robot.waitWhileWithTimeout(() -> robot.shooter.state != Shooter.State.READY, READY_TIMEOUT_MS);
+        Shooter shooter = robot.shooter;
+        robot.waitWhileWithTimeout(() -> shooter.state != Shooter.State.READY, SHOT_READY_TIMEOUT_MS);
+        if (!opModeIsActive()) return;
+        if (shooter.state != Shooter.State.READY) {
+            telemetry.log().add("2tip skipped: %s, flywheel %.0f / %.0f",
+                    shooter.state,
+                    shooter.flywheel.getFilteredVelocity(), shooter.flywheel.getTargetVelocity());
+            telemetry.update();
+            return;
+        }
         long end = System.currentTimeMillis() + ms;
         while (opModeIsActive() && System.currentTimeMillis() < end) {
-            robot.shooter.manualShoot();
+            shooter.manualShoot();
             robot.update();
         }
-        robot.shooter.setShooterBlocker(true);
+        shooter.setShooterBlocker(true);
+        robot.intake.stop();
         robot.update();
     }
 

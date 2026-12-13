@@ -38,6 +38,7 @@ public class Shooter {
 
     private boolean aimRequest = false, shootRequest = false, stopRequest = false;
     public boolean turretTrackInManual = false;
+    public boolean turretTrackWhileIdle = false;
     /** Turret held at 0 deg in every state (e.g. it's broken or binding); READY then ignores the turret. */
     public boolean turretKilled = false;
 
@@ -136,7 +137,7 @@ public class Shooter {
                 flywheel.setTargetVelocity(teleop ? TELEOP_IDLE_VELOCITY : 0);
                 setHoodAngle(0.0);
                 setShooterBlocker(true);
-                if (teleop) trackHive(); else turret.setTargetAngle(0);
+                if (teleop || turretTrackWhileIdle) trackHive(); else turret.setTargetAngle(0);
 
                 if (aimRequest) {
                     aimRequest = false;
