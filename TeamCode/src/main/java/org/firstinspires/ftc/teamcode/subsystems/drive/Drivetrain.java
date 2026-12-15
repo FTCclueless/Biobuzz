@@ -26,6 +26,7 @@ import org.firstinspires.ftc.teamcode.vision.Vision;
 @Config
 public class Drivetrain {
     public static double targetHeading = 135;
+    public static double FIELD_FORWARD_DEG = 180;
     public static double headingLockDeadzone = 2.5;
     public static PID headingPID = new PID(0.4, 0.0, 0.002);
     public static double HEADING_K_STATIC = 0.15;
@@ -138,10 +139,23 @@ public class Drivetrain {
 
     public void drive(Gamepad gamepad) { drive(gamepad, false); }
 
-    public void drive(Gamepad gamepad, boolean lockHeading) {
+    public void drive(Gamepad gamepad, boolean lockHeading) { drive(gamepad, lockHeading, false); }
+
+    public void driveFieldCentric(Gamepad gamepad) { drive(gamepad, false, true); }
+
+    public void drive(Gamepad gamepad, boolean lockHeading, boolean fieldCentric) {
         double forward = smoothControls(-gamepad.left_stick_y);
         double strafe = smoothControls(-gamepad.left_stick_x);
         if (Math.hypot(forward, strafe) <= 0.05) forward = strafe = 0;
+
+        if (fieldCentric) {
+            double fieldForward = Math.toRadians(FIELD_FORWARD_DEG) + (Globals.isRed ? 0 : Math.PI);
+            double a = AngleUtil.clipAngle(fieldForward - ROBOT_POSITION.heading);
+            double robotForward = forward * Math.cos(a) - strafe * Math.sin(a);
+            double robotStrafe = forward * Math.sin(a) + strafe * Math.cos(a);
+            forward = robotForward;
+            strafe = robotStrafe;
+        }
 
         double turn;
         if (lockHeading) {

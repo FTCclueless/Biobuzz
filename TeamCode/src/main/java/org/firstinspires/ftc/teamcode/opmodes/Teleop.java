@@ -143,7 +143,7 @@ public class Teleop extends LinearOpMode {
                 poseResets++;
             }
             if (poseResets != resetsBefore) Turret.angleOffsetDegrees = 0;
-            robot.drivetrain.drive(gamepad1);
+            robot.drivetrain.driveFieldCentric(gamepad1);
             boolean autoIntakeSide = AUTO_INTAKE_SIDE;
             if (autoIntakeSide && robot.intake.state == Intake.State.INTAKE && intakeReversed) {
                 intakeReversed = false;
